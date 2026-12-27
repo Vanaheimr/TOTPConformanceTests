@@ -16,7 +16,7 @@ historically performed. Deviations are
    regenerate (commit Whitepapers first, then the implementation repos, then
    the pins here), and delete the characterization test.
 
-TOTP.ts has no deviations: it implements every validation rule of
+TOTP.ts and TOTP.rs have no deviations: they implement every validation rule of
 specification section 5.
 
 
@@ -82,10 +82,10 @@ rejected wherever they stand (`secret-*-byte-order-mark`,
 
  * **Optional capabilities** — TLS v1.3 channel binding (spec section 6) and
    the `Authorization: TOTP` scheme of the HTTP authentication binding — are
-   implemented by both Hermod and TOTP.ts, so both harnesses run all their
+   implemented by Hermod, TOTP.ts and TOTP.rs, so all harnesses run all their
    vectors. Server-side verification (`httpVerification`) is Hermod's alone:
-   TOTP.ts is a client library, and its harness skips those vectors — by
-   design, not as a deviation.
+   TOTP.ts and TOTP.rs are client libraries, and their harnesses skip those
+   vectors — by design, not as a deviation.
  * **Malformed credentials answered with 401**: Hermod's WebSocket server
    does not tell a malformed `Authorization` header from a failed one —
    HTTP binding section 8 allows that (MAY), and the verification vectors'
@@ -109,11 +109,13 @@ rejected wherever they stand (`secret-*-byte-order-mark`,
    `TOTPHashAlgorithmExtensions.TryParse` also accepts `SHA-256`,
    `HMAC_SHA512` etc. Spec section 3 explicitly allows this (MAY).
  * **Rejection point for unknown hash algorithms**: Hermod rejects them at
-   its parsing boundary (string → enum), TOTP.ts inside the generator. Spec
+   its parsing boundary (string → enum), as does TOTP.rs; TOTP.ts inside the
+   generator. Spec
    section 5 allows both.
- * **Fractional token length** (`length-fractional`) is unrepresentable in
-   Hermod's typed API (`UInt32`) — a rejection by construction, marked
-   `notApplicable`, not a deviation.
+ * **Fractional token length** (`length-fractional`) is unrepresentable in the
+   typed APIs of Hermod (`UInt32`) and TOTP.rs (`u32`), a **negative validity
+   time** (`validity-negative`) in that of TOTP.rs (`Duration`) — rejections by
+   construction, marked `notApplicable`, not deviations.
  * **`EndTime` return value**: Hermod additionally returns the window end
    `(S + 1) · V` as a `DateTimeOffset`; TOTP.ts returns only the remaining
    seconds. Return shapes are API surface, not token format — the vectors'

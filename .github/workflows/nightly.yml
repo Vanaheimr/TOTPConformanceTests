@@ -7,8 +7,8 @@ name: Nightly
 #
 # What CAN move without any push to this repository are the implementations and the
 # specification. This workflow therefore advances all submodules to their upstream
-# HEADs and runs both harnesses against them. A red here without a corresponding red in
-# CI means Hermod, Styx or TOTP.ts master broke the frozen token format — or the
+# HEADs and runs all harnesses against them. A red here without a corresponding red in
+# CI means Hermod, Styx, TOTP.ts or TOTP.rs master broke the frozen token format — or the
 # specification's vector annex (libs/specification) moved upstream without the vendored
 # copies and pins following — the one thing this repository exists to notice, preferably
 # before a release does. Like Hermod building against Styx master, that is the honest
@@ -20,7 +20,7 @@ name: Nightly
 on:
   schedule:
     # 03:29 UTC — off the hour (GitHub's scheduler is busiest then and delays runs by tens
-    # of minutes), and after the Hermod (02:17) and TOTP.ts (02:43) nightlies, so this run
+    # of minutes), and after the Hermod (02:17), TOTP.ts (02:43) and TOTP.rs (02:51) nightlies, so this run
     # sees the same upstream HEADs those have just tested themselves.
     - cron: '29 3 * * *'
   workflow_dispatch:
@@ -157,9 +157,46 @@ jobs:
       - name: Test
         run: npm --prefix Tests/TOTPConformance_Tests.TS test
 
+  rust-upstream:
+    name: "Rust vs upstream HEADs (${{ matrix.os }})"
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Advance submodules to upstream HEADs
+        shell: bash
+        run: |
+          git submodule update --remote --recursive
+          {
+            echo '## Upstream HEADs under test'
+            echo
+            echo '```'
+            git submodule status
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      # Not --locked: when TOTP.rs moves to a new dependency upstream, the lock file of the
+      # harness has to follow, and that alone says nothing about conformance.
+      - name: Build
+        run: cargo test --no-run --manifest-path Tests/TOTPConformance_Tests.RS/Cargo.toml
+
+      - name: Test
+        run: cargo test --manifest-path Tests/TOTPConformance_Tests.RS/Cargo.toml
+
   report:
     name: Carry a red night into an issue
-    needs: [ csharp-upstream, typescript-upstream ]
+    needs: [ csharp-upstream, typescript-upstream, rust-upstream ]
     # Not after a run somebody cancelled, and only for master: a red night on a branch
     # under test is the business of whoever started it.
     if: ${{ !cancelled() && github.ref == 'refs/heads/master' }}
@@ -193,7 +230,7 @@ jobs:
           GH_REPO:   ${{ github.repository }}
           RUN_ID:    ${{ github.run_id }}
           RUN_URL:   ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          GREEN:     ${{ needs.csharp-upstream.result == 'success' && needs.typescript-upstream.result == 'success' }}
+          GREEN:     ${{ needs.csharp-upstream.result == 'success' && needs.typescript-upstream.result == 'success' && needs.rust-upstream.result == 'success' }}
         run: |
           set -euo pipefail
 
@@ -215,7 +252,7 @@ jobs:
 
           if [ "$GREEN" = "true" ]; then
             if [ -n "$issue" ]; then
-              gh issue comment "$issue" --body "Green again: [this run]($RUN_URL) moved the submodules to their upstream HEADs and both harnesses passed. The next red night opens a new issue."
+              gh issue comment "$issue" --body "Green again: [this run]($RUN_URL) moved the submodules to their upstream HEADs and all harnesses passed. The next red night opens a new issue."
               gh issue close "$issue"
               echo "Closed #$issue."
             else
@@ -234,7 +271,7 @@ jobs:
           finding=$(tr '\n' ';' <<< "$failed")
 
           {
-            echo "The nightly moves all submodules to their upstream HEADs *before* it runs both"
+            echo "The nightly moves all submodules to their upstream HEADs *before* it runs the"
             echo "harnesses, so this is about what changed upstream; \`ci.yml\` keeps testing the pins."
             echo
             echo "**What failed** (job: step)"

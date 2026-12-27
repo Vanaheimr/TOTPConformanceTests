@@ -25,7 +25,7 @@ namespace cloud.charging.open.TOTP.Conformance.tests
 {
 
     /// <summary>
-    /// Both implementation repositories carry VENDORED COPIES of the canonical
+    /// The implementation repositories carry VENDORED COPIES of the canonical
     /// vector files - the specification's normative annex in the
     /// libs/specification submodule - so that their own test suites run
     /// against the very same vectors while staying self-contained.
@@ -38,6 +38,7 @@ namespace cloud.charging.open.TOTP.Conformance.tests
     /// python libs/specification/TimeBasedOneTimePasswords/tools/generate-test-vectors.py
     ///     --mirror libs/Hermod/HermodTests/TOTP/TestVectors
     ///     --mirror libs/TOTP.TS/test/vectors
+    ///     --mirror libs/TOTP.RS/tests/vectors
     ///
     /// then commit the repositories in order: specification, implementations,
     /// the pins here.
@@ -56,7 +57,8 @@ namespace cloud.charging.open.TOTP.Conformance.tests
 
         private static readonly (String Name, String RelativePath)[] vendors = [
             ("hermod",   Path.Combine("libs", "Hermod",  "HermodTests", "TOTP", "TestVectors")),
-            ("totp.ts",  Path.Combine("libs", "TOTP.TS", "test",        "vectors"))
+            ("totp.ts",  Path.Combine("libs", "TOTP.TS", "test",        "vectors")),
+            ("totp.rs",  Path.Combine("libs", "TOTP.RS", "tests",       "vectors"))
         ];
 
 

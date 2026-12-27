@@ -160,3 +160,28 @@ jobs:
 
       - name: Test
         run: npm --prefix Tests/TOTPConformance_Tests.TS test
+
+  rust:
+    name: "Rust harness: TOTP.rs (${{ matrix.os }})"
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      # Cargo builds TOTP.rs from libs/TOTP.RS, with the versions in the lock file of the
+      # harness: a path dependency brings none of its own.
+      - name: Build
+        run: cargo test --locked --no-run --manifest-path Tests/TOTPConformance_Tests.RS/Cargo.toml
+
+      - name: Test
+        run: cargo test --locked --manifest-path Tests/TOTPConformance_Tests.RS/Cargo.toml

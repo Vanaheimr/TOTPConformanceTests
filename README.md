@@ -4,13 +4,14 @@
 [![Nightly](https://github.com/OpenChargingCloud/TOTPConformanceTests/actions/workflows/nightly.yml/badge.svg)](https://github.com/OpenChargingCloud/TOTPConformanceTests/actions/workflows/nightly.yml)
 
 Conformance test suite for the **Open Charging Technology TOTP token format** — the
-machine-to-machine Time-based One-Time Password format shared by two
-independent implementations:
+machine-to-machine Time-based One-Time Password format shared by three
+implementations:
 
  * **[Vanaheimr Hermod](https://github.com/Vanaheimr/Hermod)** (`TOTPGenerator`, C#/.NET)
  * **[TOTP.TS](https://github.com/OpenChargingCloud/TOTP.TS)** (`@open-charging-cloud/totp`, TypeScript/Node)
+ * **[TOTP.RS](https://github.com/OpenChargingCloud/TOTP.RS)** (`open-charging-cloud-totp`, Rust, a port of TOTP.TS)
 
-Both derive **byte-identical tokens** for the same shared secret, time slot,
+All derive **byte-identical tokens** for the same shared secret, time slot,
 length, alphabet and hash algorithm. That agreement used to rest on
 hand-duplicated expected values in the two test suites; it now rests on a
 **written specification** with a **normative test-vector annex** — maintained
@@ -28,13 +29,14 @@ authentication.
 
 | Directory | Content |
 |-----------|---------|
-| [`libs/specification`](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/TimeBasedOneTimePasswords) | **The specification** (git submodule → `TimeBasedOneTimePasswords/` in OpenChargingTechnology/Whitepapers): the token format (v1.0, final — frozen by deployed verifiers, described exactly as implemented), the HTTP bindings (v1.0, draft — Basic migration path, the `Authorization: TOTP` auth-params scheme, the `TOTP` request header), the **normative test-vector annex** this suite executes (41 generation vectors including the OCPP 2.1 "TOTP algorithm, version 1" profile, 32 invalid-input vectors, the HTTP header vectors, 24 server verification vectors — generated, never hand-edited), and the vector generator (an independent third implementation verifying the hand-cross-validated anchors before writing anything). |
+| [`libs/specification`](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/TimeBasedOneTimePasswords) | **The specification** (git submodule → `TimeBasedOneTimePasswords/` in OpenChargingTechnology/Whitepapers): the token format (v1.0, final — frozen by deployed verifiers, described exactly as implemented), the HTTP bindings (v1.0, draft — Basic migration path, the `Authorization: TOTP` auth-params scheme, the `TOTP` request header), the **normative test-vector annex** this suite executes (41 generation vectors including the OCPP 2.1 "TOTP algorithm, version 1" profile, 32 invalid-input vectors, the HTTP header vectors, 25 server verification vectors — generated, never hand-edited), and the vector generator (an independent third implementation verifying the hand-cross-validated anchors before writing anything). |
 | `Tests/TOTPConformance_Tests/` | The **C# harness** (NUnit): runs Hermod's `TOTPGenerator` against the vectors, its WebSocket server against the verification vectors (a live server, its clock moved to the vectors' instant, each `Authorization` header sent byte for byte), plus format property tests and characterization tests pinning the known deviations. |
 | `Tests/TOTPConformance_Tests.TS/` | The **TypeScript harness** (vitest): runs TOTP.ts against the same vectors, plus the same format property tests. TOTP.ts is a client library and verifies nothing itself, so it skips the verification vectors, each by name. |
+| `Tests/TOTPConformance_Tests.RS/` | The **Rust harness** (libtest-mimic, one trial per vector): runs TOTP.rs against the same vectors, plus the same format property tests. Like TOTP.ts it skips the verification vectors, and two invalid inputs its types cannot represent. |
 | [`docs/spec-deviations.md`](docs/spec-deviations.md) | What the implementations deviate in, pinned by characterization tests so a fix cannot go unnoticed. The input validation gaps this suite found in Hermod are fixed; remaining: a theoretical year-9999 `EndTime` overflow. |
 | [`docs/ocpp-totp-comparison.md`](docs/ocpp-totp-comparison.md) | The format's origin story, held to account: OCPP 2.1 (use case C25) already uses this token format for dynamic QR-code payments — its "TOTP algorithm, version 1" is the sha256/Base62 profile of the spec. The document maps the OCPP text to spec and implementations and lists where the OCPP text should be modernized (shared-secret minimum, URL placeholder vocabulary, test vectors, ...). |
 | [`specs/`](specs/) | Verbatim extract of the TOTP-related sections of OCPP 2.1 Edition 2, Part 2 (use case C25, "TOTP algorithm, version 1", `WebPaymentsCtrlr`) — redistributed under the source document's CC BY-ND 4.0 license, © Open Charge Alliance. |
-| `libs/` | Git submodules: the two implementations under test and the foundations Hermod builds on. |
+| `libs/` | Git submodules: the three implementations under test and the foundations Hermod builds on. |
 
 ## Submodules
 
@@ -43,6 +45,7 @@ authentication.
 | [`libs/specification`](https://github.com/OpenChargingTechnology/Whitepapers) | The specification and its normative test-vector annex (`TimeBasedOneTimePasswords/`) |
 | [`libs/Hermod`](https://github.com/Vanaheimr/Hermod) | Implementation under test #1: `TOTPGenerator` (C#) |
 | [`libs/TOTP.TS`](https://github.com/OpenChargingCloud/TOTP.TS) | Implementation under test #2: `@open-charging-cloud/totp` (TypeScript) |
+| [`libs/TOTP.RS`](https://github.com/OpenChargingCloud/TOTP.RS) | Implementation under test #3: `open-charging-cloud-totp` (Rust) |
 | [`libs/Styx`](https://github.com/Vanaheimr/Styx) | Foundation of Hermod |
 | [`libs/MetrologicalCBOR.NET`](https://github.com/Vanaheimr/MetrologicalCBOR.NET) | Foundation of Styx, which references it as a sibling directory and does not build without it |
 
@@ -74,6 +77,12 @@ npm --prefix libs/TOTP.TS ci
 npm --prefix Tests/TOTPConformance_Tests.TS test
 ```
 
+The Rust harness (requires Rust 1.89+):
+
+```bash
+cargo test --manifest-path Tests/TOTPConformance_Tests.RS/Cargo.toml
+```
+
 The vector drift guard (requires Python >= 3.10; also verifies the anchors):
 
 ```bash
@@ -84,7 +93,7 @@ Regenerating after a vector change additionally refreshes the vendored
 copies inside the implementation submodules:
 
 ```bash
-python libs/specification/TimeBasedOneTimePasswords/tools/generate-test-vectors.py --mirror libs/Hermod/HermodTests/TOTP/TestVectors --mirror libs/TOTP.TS/test/vectors
+python libs/specification/TimeBasedOneTimePasswords/tools/generate-test-vectors.py --mirror libs/Hermod/HermodTests/TOTP/TestVectors --mirror libs/TOTP.TS/test/vectors --mirror libs/TOTP.RS/tests/vectors
 ```
 
 (then commit the repositories in order: specification, implementations, the
@@ -95,7 +104,7 @@ pins here).
 1. The generator re-derives the **anchor vectors** — the token sets that were
    hand-cross-validated between Hermod and TOTP.ts before this suite
    existed — and refuses to write when even one mismatches.
-2. Every emitted vector is then confirmed by **both** implementation
+2. Every emitted vector is then confirmed by **all** implementation
    harnesses — except the server verification vectors, which only Hermod's
    harness runs: there the generator decides each outcome with a verifier
    of its own, and refuses to write when it disagrees with the outcome the
@@ -105,12 +114,12 @@ pins here).
 4. The CI gate runs against the pinned submodules on Windows and Debian 13
    (the platform Hermod runs on in production); the nightly workflow advances
    all submodules — the specification included — to their upstream HEADs
-   and runs both harnesses again, so a format-breaking change in Hermod, Styx
-   or TOTP.ts master, or an annex change without follow-up here, is noticed
+   and runs all harnesses again, so a format-breaking change in Hermod, Styx,
+   TOTP.ts or TOTP.rs master, or an annex change without follow-up here, is noticed
    even on a day nobody pushes to this repository. A red night opens an issue
    labelled `upstream drift` that names the failing jobs and steps; the next
    green night closes it.
-5. Both implementation repositories run their **own** test suites against
+5. The implementation repositories run their **own** test suites against
    vendored copies of the vector files (their hand-duplicated expected values
    are gone); the generator's `--mirror` invocation refreshes the copies in
    the checked-out submodules, and `VendoredCopiesTests` fails when a copy
@@ -118,9 +127,9 @@ pins here).
    [annex README](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/TimeBasedOneTimePasswords/test-vectors).
 
 Vectors marked `requires: [...]` are skipped by harnesses without the named
-capability — Hermod and TOTP.ts both implement `tlsChannelBinding` and
-`httpAuthentication`, only Hermod `httpVerification`, so the TypeScript
-harness skips the 24 verification vectors; invalid-input vectors marked
+capability — Hermod, TOTP.ts and TOTP.rs all implement `tlsChannelBinding` and
+`httpAuthentication`, only Hermod `httpVerification`, so the TypeScript and the
+Rust harness skip the 25 verification vectors; invalid-input vectors marked
 `knownDeviations`/`notApplicable` are skipped by the named implementation and
 pinned by characterization tests instead — the semantics are documented in
 the annex README.

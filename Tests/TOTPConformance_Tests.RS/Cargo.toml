@@ -1,0 +1,27 @@
+[package]
+name = "totp-conformance-tests"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.89"
+license = "Apache-2.0"
+description = "Runs TOTP.rs against the canonical TOTP conformance vectors"
+publish = false
+
+# Nothing but a test: one trial per vector, so that a skipped one is skipped by
+# name. The built-in harness knows no tests that come from a file.
+[lib]
+path = "src/lib.rs"
+test = false
+doctest = false
+
+[[test]]
+name = "conformance"
+harness = false
+
+[dependencies]
+
+[dev-dependencies]
+libtest-mimic = "0.8"
+open-charging-cloud-totp = { path = "../../libs/TOTP.RS" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

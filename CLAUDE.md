@@ -1,8 +1,9 @@
 # TOTPConformanceTests
 
-Conformance suite for the Open Charging Technology TOTP token format, holding two
+Conformance suite for the Open Charging Technology TOTP token format, holding three
 implementations to one set of canonical vectors: Hermod's `TOTPGenerator`
-(C#, `libs/Hermod`) and TOTP.ts (TypeScript, `libs/TOTP.TS`).
+(C#, `libs/Hermod`), TOTP.ts (TypeScript, `libs/TOTP.TS`) and its Rust port
+TOTP.rs (`libs/TOTP.RS`).
 
 ## Orientation
 
@@ -28,7 +29,8 @@ implementations to one set of canonical vectors: Hermod's `TOTPGenerator`
   `.gitattributes` forces LF on the annex). The `--mirror` flags refresh the
   VENDORED COPIES (every file but the server verification vectors, which
   only this suite runs) inside the implementation submodules
-  (`libs/Hermod/HermodTests/TOTP/TestVectors/`, `libs/TOTP.TS/test/vectors/`)
+  (`libs/Hermod/HermodTests/TOTP/TestVectors/`, `libs/TOTP.TS/test/vectors/`,
+  `libs/TOTP.RS/tests/vectors/`)
   — the implementations' own suites run against those, and
   `VendoredCopiesTests` fails when a copy drifts. After regenerating, commit
   in order: Whitepapers first, then the implementation repos, then bump the
@@ -53,6 +55,7 @@ dotnet test TOTPConformanceTests.slnx
 npm --prefix Tests/TOTPConformance_Tests.TS install
 npm --prefix libs/TOTP.TS ci
 npm --prefix Tests/TOTPConformance_Tests.TS test
+cargo test --manifest-path Tests/TOTPConformance_Tests.RS/Cargo.toml
 python libs/specification/TimeBasedOneTimePasswords/tools/generate-test-vectors.py --check
 ```
 
@@ -65,12 +68,14 @@ in a separate step.
 
 Regenerating (after a generator change) additionally refreshes the vendored
 copies: append
-`--mirror libs/Hermod/HermodTests/TOTP/TestVectors --mirror libs/TOTP.TS/test/vectors`.
+`--mirror libs/Hermod/HermodTests/TOTP/TestVectors --mirror libs/TOTP.TS/test/vectors --mirror libs/TOTP.RS/tests/vectors`.
 
-Expected: C# 148 passed / 1 skipped (length-fractional, not representable in
+Expected: C# 151 passed / 1 skipped (length-fractional, not representable in
 the UInt32 API), TS 113 passed / 25 skipped (the server verification vectors:
 `httpVerification` is Hermod-only, TOTP.ts is a client library; it does
-implement `tlsChannelBinding` and `httpAuthentication`). Skips are
+implement `tlsChannelBinding` and `httpAuthentication`), Rust 112 passed / 27
+skipped (the same 25, plus length-fractional and validity-negative, which a
+`u32` and a `Duration` cannot represent). Skips are
 load-bearing, not noise. The verification vectors run against a live Hermod
 WebSocketServer whose clock is moved with Styx's `Timestamp` time travel —
 that fixture is `NonParallelizable` and must stay so.
@@ -78,12 +83,12 @@ that fixture is `NonParallelizable` and must stay so.
 ## Ground rules
 
 - **Neither the implementations nor the specification are here.** `libs/`
-  holds submodules; changes to the TOTP code belong in the Hermod/TOTP.ts
+  holds submodules; changes to the TOTP code belong in the Hermod/TOTP.ts/TOTP.rs
   repositories, changes to spec or vectors in
   OpenChargingTechnology/Whitepapers. This repository holds the harnesses,
   the deviation analysis and the OCPP comparison.
 - New vectors: add to the generator with a fresh id (ids are stable, never
-  reuse), regenerate, and make sure BOTH harnesses run them (or mark
+  reuse), regenerate, and make sure ALL harnesses run them (or mark
   `requires`/`notApplicable` deliberately).
 - A vector may only enter the file when at least two independent
   implementations agree on it (generator + one harness minimum).
