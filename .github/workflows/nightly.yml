@@ -25,6 +25,10 @@ on:
     - cron: '29 3 * * *'
   workflow_dispatch:
 
+# The jobs below only read; the report job at the end asks for more, for itself alone.
+permissions:
+  contents: read
+
 concurrency:
   group: nightly-${{ github.ref }}
   cancel-in-progress: false
@@ -152,3 +156,121 @@ jobs:
 
       - name: Test
         run: npm --prefix Tests/TOTPConformance_Tests.TS test
+
+  report:
+    name: Carry a red night into an issue
+    needs: [ csharp-upstream, typescript-upstream ]
+    # Not after a run somebody cancelled, and only for master: a red night on a branch
+    # under test is the business of whoever started it.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      issues: write
+    # A red run alone reaches nobody: from 2026-12-17 to 2026-12-27 this workflow was red
+    # eleven nights in a row, Hermod was not held to a single vector, and it was found by
+    # accident. So one issue carries the state, as in S2ConformanceTests and
+    # EEBUSConformanceTests, and this job is the only thing that writes it:
+    #
+    #   red, no open issue      -> open one, labelled "upstream drift"
+    #   red, issue already open -> rewrite the body in place and say nothing, UNLESS the
+    #                              failing jobs or steps changed: that is new information
+    #                              and earns a comment, and with it a notification
+    #   green, issue open       -> name the run that cleared it and close the issue
+    #   green, no open issue    -> nothing
+    #
+    # The silent update is the point: a nightly comment repeating yesterday's finding
+    # teaches people to mute the issue.
+    #
+    # The failing STEP is part of the finding, because it decides what the red means: a
+    # failed "Test" is about the token format, a failed "Build" means no vector ran at all.
+    steps:
+
+      - name: Open, update or close the issue
+        shell: bash
+        env:
+          GH_TOKEN:  ${{ github.token }}
+          GH_REPO:   ${{ github.repository }}
+          RUN_ID:    ${{ github.run_id }}
+          RUN_URL:   ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GREEN:     ${{ needs.csharp-upstream.result == 'success' && needs.typescript-upstream.result == 'success' }}
+        run: |
+          set -euo pipefail
+
+          LABEL="upstream drift"
+          TITLE="Nightly is red against the upstream HEADs"
+
+          # Every night, not only on a red one: a token that lost its right to write issues
+          # then fails here on a green night, instead of silencing the first red one.
+          gh label create "$LABEL" --color B60205 --description "The nightly is red: the submodules moved and this suite does not survive it" --force
+
+          # There should only ever be one. If there are more, the oldest is the one this job
+          # opened; an issue somebody else put under this label is theirs, and left alone.
+          open_issues=$(gh issue list --label "$LABEL" --state open --limit 100 --json number --jq 'sort_by(.number) | map(.number) | join(" ")')
+          issue="${open_issues%% *}"
+
+          if [ "$open_issues" != "$issue" ]; then
+            echo "::warning::More than one open issue carries the \"$LABEL\" label: $open_issues. Maintaining the oldest, #$issue."
+          fi
+
+          if [ "$GREEN" = "true" ]; then
+            if [ -n "$issue" ]; then
+              gh issue comment "$issue" --body "Green again: [this run]($RUN_URL) moved the submodules to their upstream HEADs and both harnesses passed. The next red night opens a new issue."
+              gh issue close "$issue"
+              echo "Closed #$issue."
+            else
+              echo "Green, and no open issue. Nothing to report."
+            fi
+            exit 0
+          fi
+
+          # One line per failed job, with the steps that failed in it.
+          failed=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '
+                     .jobs[]
+                     | select(.conclusion == "failure" or .conclusion == "timed_out")
+                     | "\(.name): \([.steps[] | select(.conclusion == "failure" or .conclusion == "timed_out") | .name] | join(", "))"
+                   ' | sort)
+          failed="${failed:-unknown: no failed job found in the run}"
+          finding=$(tr '\n' ';' <<< "$failed")
+
+          {
+            echo "The nightly moves all submodules to their upstream HEADs *before* it runs both"
+            echo "harnesses, so this is about what changed upstream; \`ci.yml\` keeps testing the pins."
+            echo
+            echo "**What failed** (job: step)"
+            echo
+            sed 's/^/- /' <<< "$failed"
+            echo
+            echo "**How to read it**"
+            echo
+            echo "- \`Test\`: an implementation no longer matches the vectors, or the annex moved without its vendored copies. The token format is frozen, so this is the serious one."
+            echo "- \`Build\`: **no vector ran**, the implementation is untested until this is fixed. Usually a changed API, or a sibling repository that is missing under \`libs/\`."
+            echo "- anything else: most likely the runner or the network; the next night tells."
+            echo
+            echo "Latest red run: $RUN_URL ($(date -u '+%Y-%m-%d')), its summary lists the upstream HEADs it tested."
+            echo
+            echo "This body is rewritten in place while the nightly stays red; only a changed finding"
+            echo "earns a comment. The first green night closes this issue."
+            echo
+            echo "<!-- nightly-finding: $finding -->"
+          } > issue-body.md
+
+          if [ -z "$issue" ]; then
+            gh issue create --title "$TITLE" --label "$LABEL" --body-file issue-body.md
+            exit 0
+          fi
+
+          previous=$(gh issue view "$issue" --json body --jq '.body' | tr -d '\r' | sed -n 's/^<!-- nightly-finding: \(.*\) -->$/\1/p')
+          gh issue edit "$issue" --body-file issue-body.md
+
+          if [ "$previous" = "$finding" ]; then
+            echo "Updated #$issue in place, the finding is the same: $finding"
+          else
+            {
+              echo "The finding changed, see [this run]($RUN_URL). Now failing (job: step):"
+              echo
+              sed 's/^/- /' <<< "$failed"
+            } > issue-comment.md
+            gh issue comment "$issue" --body-file issue-comment.md
+            echo "Updated #$issue and commented: ${previous:-none} -> $finding"
+          fi

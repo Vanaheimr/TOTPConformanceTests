@@ -107,7 +107,9 @@ pins here).
    all submodules — the specification included — to their upstream HEADs
    and runs both harnesses again, so a format-breaking change in Hermod, Styx
    or TOTP.ts master, or an annex change without follow-up here, is noticed
-   even on a day nobody pushes to this repository.
+   even on a day nobody pushes to this repository. A red night opens an issue
+   labelled `upstream drift` that names the failing jobs and steps; the next
+   green night closes it.
 5. Both implementation repositories run their **own** test suites against
    vendored copies of the vector files (their hand-duplicated expected values
    are gone); the generator's `--mirror` invocation refreshes the copies in

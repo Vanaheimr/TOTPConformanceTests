@@ -97,4 +97,7 @@ that fixture is `NonParallelizable` and must stay so.
   without follow-up), not this repository. Red in the BUILD step is another
   matter: then no vector ran, and usually Styx or Hermod has gained a sibling
   repository that is missing under `libs/` (as `libs/MetrologicalCBOR.NET`
-  was, 2026-12-17 to 2026-12-27).
+  was, 2026-12-17 to 2026-12-27). A red night opens one issue labelled
+  `upstream drift`, later nights rewrite it in place, and the first green
+  night closes it — the workflow's `report` job owns that issue, so do not
+  edit it by hand.
