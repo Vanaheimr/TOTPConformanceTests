@@ -90,8 +90,11 @@ that fixture is `NonParallelizable` and must stay so.
 - `libs/Directory.Build.props` shields the submodules from this repo's build
   settings — keep it.
 - CI gates the pinned submodules (Windows + bare debian:13 container, Hermod's
-  own two legs); `nightly.yml` instead advances all four submodules —
+  own two legs); `nightly.yml` instead advances all submodules —
   specification included — to upstream HEADs (`git submodule update
   --remote`, via `branch = master` in .gitmodules) — a red night with green
   CI means an upstream master broke the frozen format (or the annex moved
-  without follow-up), not this repository.
+  without follow-up), not this repository. Red in the BUILD step is another
+  matter: then no vector ran, and usually Styx or Hermod has gained a sibling
+  repository that is missing under `libs/` (as `libs/MetrologicalCBOR.NET`
+  was, 2026-12-17 to 2026-12-27).

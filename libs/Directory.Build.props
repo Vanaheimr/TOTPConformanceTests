@@ -3,7 +3,8 @@
 
   MSBuild walks upwards until it finds the first Directory.Build.props. This file
   stops that search at "libs/", so that the build settings of TOTPConformanceTests
-  are NOT imposed on the submodules (Hermod, Styx, TOTP.TS). Those repositories
+  are NOT imposed on the submodules (Hermod, Styx,
+  MetrologicalCBOR.NET, TOTP.TS). Those repositories
   bring their own settings and are built with their own warning levels.
 -->
 <Project>

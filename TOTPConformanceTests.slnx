@@ -4,6 +4,7 @@
   </Folder>
   <Folder Name="/Vanaheimr/">
     <Project Path="libs/Hermod/Hermod/Hermod.csproj" />
+    <Project Path="libs/MetrologicalCBOR.NET/MetrologicalCBOR/MetrologicalCBOR.csproj" />
     <Project Path="libs/Styx/Styx/Styx.csproj" />
   </Folder>
 </Solution>

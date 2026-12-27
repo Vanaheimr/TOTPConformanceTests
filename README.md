@@ -34,7 +34,7 @@ authentication.
 | [`docs/spec-deviations.md`](docs/spec-deviations.md) | What the implementations deviate in, pinned by characterization tests so a fix cannot go unnoticed. The input validation gaps this suite found in Hermod are fixed; remaining: a theoretical year-9999 `EndTime` overflow. |
 | [`docs/ocpp-totp-comparison.md`](docs/ocpp-totp-comparison.md) | The format's origin story, held to account: OCPP 2.1 (use case C25) already uses this token format for dynamic QR-code payments — its "TOTP algorithm, version 1" is the sha256/Base62 profile of the spec. The document maps the OCPP text to spec and implementations and lists where the OCPP text should be modernized (shared-secret minimum, URL placeholder vocabulary, test vectors, ...). |
 | [`specs/`](specs/) | Verbatim extract of the TOTP-related sections of OCPP 2.1 Edition 2, Part 2 (use case C25, "TOTP algorithm, version 1", `WebPaymentsCtrlr`) — redistributed under the source document's CC BY-ND 4.0 license, © Open Charge Alliance. |
-| `libs/` | Git submodules: the two implementations under test and Hermod's foundation. |
+| `libs/` | Git submodules: the two implementations under test and the foundations Hermod builds on. |
 
 ## Submodules
 
@@ -44,6 +44,7 @@ authentication.
 | [`libs/Hermod`](https://github.com/Vanaheimr/Hermod) | Implementation under test #1: `TOTPGenerator` (C#) |
 | [`libs/TOTP.TS`](https://github.com/OpenChargingCloud/TOTP.TS) | Implementation under test #2: `@open-charging-cloud/totp` (TypeScript) |
 | [`libs/Styx`](https://github.com/Vanaheimr/Styx) | Foundation of Hermod |
+| [`libs/MetrologicalCBOR.NET`](https://github.com/Vanaheimr/MetrologicalCBOR.NET) | Foundation of Styx, which references it as a sibling directory and does not build without it |
 
 ```bash
 git clone --recurse-submodules https://github.com/OpenChargingCloud/TOTPConformanceTests.git
@@ -103,7 +104,7 @@ pins here).
    submodule, so hand-edits of the annex and generator drift are caught.
 4. The CI gate runs against the pinned submodules on Windows and Debian 13
    (the platform Hermod runs on in production); the nightly workflow advances
-   all four submodules — the specification included — to their upstream HEADs
+   all submodules — the specification included — to their upstream HEADs
    and runs both harnesses again, so a format-breaking change in Hermod, Styx
    or TOTP.ts master, or an annex change without follow-up here, is noticed
    even on a day nobody pushes to this repository.

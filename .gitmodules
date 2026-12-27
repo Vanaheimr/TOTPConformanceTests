@@ -14,3 +14,9 @@
 	path = libs/specification
 	url = https://github.com/OpenChargingTechnology/Whitepapers.git
 	branch = master
+# Styx.csproj references this one as a sibling, ..\..\MetrologicalCBOR.NET,
+# since December 2026, and does not build without it.
+[submodule "libs/MetrologicalCBOR.NET"]
+	path = libs/MetrologicalCBOR.NET
+	url = https://github.com/Vanaheimr/MetrologicalCBOR.NET.git
+	branch = master

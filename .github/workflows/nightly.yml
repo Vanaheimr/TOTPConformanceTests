@@ -6,7 +6,7 @@ name: Nightly
 # deterministic (TOTP.ts's nightly makes the same argument).
 #
 # What CAN move without any push to this repository are the implementations and the
-# specification. This workflow therefore advances all four submodules to their upstream
+# specification. This workflow therefore advances all submodules to their upstream
 # HEADs and runs both harnesses against them. A red here without a corresponding red in
 # CI means Hermod, Styx or TOTP.ts master broke the frozen token format — or the
 # specification's vector annex (libs/specification) moved upstream without the vendored
