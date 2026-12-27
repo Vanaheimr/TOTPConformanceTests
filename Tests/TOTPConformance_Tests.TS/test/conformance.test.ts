@@ -218,4 +218,47 @@ describe("Format properties", () => {
         expect(totp.slice(64, 96)).toBe(totp.slice(0, 32));
     });
 
+    // The vectors name the whitespace characters of spec section 3 and a few
+    // that are none. This asks about every separator, control and format
+    // character there is.
+    it("takes for whitespace what the specification lists, and nothing else", () => {
+
+        const whitespace = "\t\n\v\f\r \u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u2028\u2029\u202F\u205F\u3000";
+        const rejected   = "\u0085\uFEFF";
+        const error      = "The given shared secret must not contain any whitespace characters!";
+
+        const token = (secret: string): string => {
+            try {
+                return generateTOTPs(secret, null, null, null, timestamp).current;
+            } catch (e) {
+                return (e as Error).message;
+            }
+        };
+
+        const plain      = token(sharedSecret);
+        const characters = Array.from({ length: 0x10000 }, (_, codeUnit) => String.fromCharCode(codeUnit))
+                                .filter(character => /[\p{Z}\p{Cc}\p{Cf}]/u.test(character));
+
+        expect(characters).toEqual(expect.arrayContaining([...whitespace, ...rejected]));
+
+        for (const character of characters) {
+
+            const name   = `U+${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
+            const actual = [character + sharedSecret, sharedSecret + character, `secure!${character}Charging!`].map(token);
+
+            if (whitespace.includes(character))
+                expect(actual, name).toEqual([plain, plain, error]);
+
+            else if (rejected.includes(character))
+                expect(actual, name).toEqual([error, error, error]);
+
+            else {
+                expect(actual.map(totp => totp.length), name).toEqual([12, 12, 12]);
+                expect([actual[0], actual[2]],          name).not.toContain(plain);
+            }
+
+        }
+
+    });
+
 });

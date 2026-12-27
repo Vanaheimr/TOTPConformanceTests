@@ -17,6 +17,8 @@
 
 #region Usings
 
+using System.Globalization;
+
 using NUnit.Framework;
 
 using org.GraphDefined.Vanaheimr.Hermod;
@@ -148,6 +150,83 @@ namespace cloud.charging.open.TOTP.Conformance.tests
                             );
 
             Assert.That(exception?.Message, Does.StartWith("The hash algorithm must be one of: sha256, sha384, sha512!"));
+
+        }
+
+        #endregion
+
+        #region Whitespace_IsTheListOfTheSpecification
+
+        /// <summary>
+        /// The vectors name the whitespace characters of spec section 3 and a few
+        /// that are none. This asks about every separator, control and format
+        /// character there is: what is on the list is trimmed at the ends and
+        /// rejected within, U+0085 and U+FEFF are rejected anywhere, and all the
+        /// others are part of the shared secret.
+        /// </summary>
+        [Test]
+        public void Whitespace_IsTheListOfTheSpecification()
+        {
+
+            const String whitespace  = "\t\n\v\f\r \u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u2028\u2029\u202F\u205F\u3000";
+            const String rejected    = "\u0085\uFEFF";
+            const String error       = "The given shared secret must not contain any whitespace characters!";
+
+            static String Token(String SharedSecret)
+            {
+                try
+                {
+                    return TOTPGenerator.GenerateTOTPs(SharedSecret, null, null, null, timestamp).Current;
+                }
+                catch (ArgumentException e)
+                {
+                    return e.Message.Split(" (Parameter")[0];
+                }
+            }
+
+            var plain       = Token(sharedSecret);
+            var characters  = Enumerable.Range(0, 0x10000).
+                                         Select(codeUnit  => (Char) codeUnit).
+                                         Where (character => Char.GetUnicodeCategory(character)
+                                                                 is UnicodeCategory.SpaceSeparator
+                                                                 or UnicodeCategory.LineSeparator
+                                                                 or UnicodeCategory.ParagraphSeparator
+                                                                 or UnicodeCategory.Control
+                                                                 or UnicodeCategory.Format).
+                                         ToArray();
+
+            Assert.That(characters, Is.SupersetOf(whitespace + rejected));
+
+            Assert.Multiple(() => {
+                foreach (var character in characters)
+                {
+
+                    var name      = $"U+{(Int32) character:X4}";
+                    var leading   = Token(character + sharedSecret);
+                    var trailing  = Token(sharedSecret + character);
+                    var within    = Token("secure!" + character + "Charging!");
+
+                    if (whitespace.Contains(character))
+                    {
+                        Assert.That(leading,   Is.EqualTo(plain), $"{name} is trimmed at the start");
+                        Assert.That(trailing,  Is.EqualTo(plain), $"{name} is trimmed at the end");
+                        Assert.That(within,    Is.EqualTo(error), $"{name} is rejected within");
+                    }
+                    else if (rejected.Contains(character))
+                    {
+                        Assert.That(leading,   Is.EqualTo(error), $"{name} is rejected at the start");
+                        Assert.That(trailing,  Is.EqualTo(error), $"{name} is rejected at the end");
+                        Assert.That(within,    Is.EqualTo(error), $"{name} is rejected within");
+                    }
+                    else
+                    {
+                        Assert.That(leading,   Has.Length.EqualTo(12).And.Not.EqualTo(plain), $"{name} is part of the secret at the start");
+                        Assert.That(trailing,  Has.Length.EqualTo(12),                        $"{name} is accepted at the end");
+                        Assert.That(within,    Has.Length.EqualTo(12).And.Not.EqualTo(plain), $"{name} is part of the secret within");
+                    }
+
+                }
+            });
 
         }
 

@@ -55,6 +55,28 @@ regular `InvalidInputVectorTests` on both implementations now:
    silently; now rejected with the shared message
    `The timestamp must be a non-negative Unix timestamp in milliseconds!`.
 
+Found by differential fuzzing of Hermod, TOTP.ts and the vector generator on
+2026-12-27 and fixed in all three on 2026-12-28. The specification had not
+said what it means by whitespace, so each of them followed its language:
+
+ * **U+FEFF (byte order mark)** around the shared secret or the alphabet was
+   trimmed by TOTP.ts and became part of the HMAC key in Hermod;
+ * **U+0085 (next line)** the other way round - and `TOTPConfig.TryParse`
+   had trimmed it before the generator could see it;
+ * **U+001C to U+001F** were trimmed by the generator (Python) alone.
+
+The same shared secret therefore yielded different tokens. The specification
+lists its whitespace characters now (section 3) and has U+FEFF and U+0085
+rejected wherever they stand (`secret-*-byte-order-mark`,
+`secret-*-next-line`, `alphabet-leading-byte-order-mark`,
+`alphabet-trailing-next-line`).
+
+ * **An alphabet outside the Basic Multilingual Plane**, forbidden by
+   section 3 but missing from the table of section 5, was accepted by Hermod,
+   whose tokens then contained halves of surrogate pairs, and rejected by
+   TOTP.ts for "duplicate characters". Both reject it with a message of its
+   own now (`alphabet-outside-bmp*`).
+
 
 ## Differences that are NOT deviations
 
