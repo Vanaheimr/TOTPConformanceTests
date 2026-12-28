@@ -16,8 +16,9 @@ historically performed. Deviations are
    regenerate (commit Whitepapers first, then the implementation repos, then
    the pins here), and delete the characterization test.
 
-TOTP.ts and TOTP.rs have no deviations: they implement every validation rule of
-specification section 5.
+TOTP.ts, TOTP.rs and [TOTP.py](https://github.com/OpenChargingCloud/TOTP.PY)
+have no deviations: they implement every validation rule of specification
+section 5.
 
 
 ## Hermod
@@ -102,14 +103,14 @@ rejected wherever they stand (`secret-*-byte-order-mark`,
 
  * **Optional capabilities** — TLS v1.3 channel binding (spec section 6) and
    the `Authorization: TOTP` scheme of the HTTP authentication binding with
-   its server-side verification — are implemented by Hermod, TOTP.ts and
-   TOTP.rs, so all harnesses run all their vectors. Hermod is a server and
-   answers the verification vectors as one. TOTP.ts and TOTP.rs are libraries:
-   they parse the header and verify the token (`verifyTOTP()`,
-   `verify_totp_at()`), and the login lookup is up to their caller, here the
-   harness. A login configured for channel binding they refuse themselves on
-   a connection without exporter material, when told `tlsChannelBinding` or
-   `tls_channel_binding`.
+   its server-side verification — are implemented by Hermod, TOTP.ts, TOTP.rs
+   and [TOTP.py](https://github.com/OpenChargingCloud/TOTP.PY), so all harnesses
+   run all their vectors. Hermod is a server and answers the verification
+   vectors as one. TOTP.ts, TOTP.rs and TOTP.py are libraries: they parse the
+   header and verify the token (`verifyTOTP()`, `verify_totp_at()`), and the
+   login lookup is up to their caller, here the harness. A login configured
+   for channel binding they refuse themselves on a connection without exporter
+   material, when told `tlsChannelBinding` or `tls_channel_binding`.
  * **Malformed credentials answered with 401**: Hermod's WebSocket server
    does not tell a malformed `Authorization` header from a failed one —
    HTTP binding section 8 allows that (MAY), and the verification vectors'
@@ -133,19 +134,20 @@ rejected wherever they stand (`secret-*-byte-order-mark`,
    `TOTPHashAlgorithmExtensions.TryParse` also accepts `SHA-256`,
    `HMAC_SHA512` etc. Spec section 3 explicitly allows this (MAY).
  * **Rejection point for unknown hash algorithms**: Hermod rejects them at
-   its parsing boundary (string → enum), as does TOTP.rs; TOTP.ts inside the
-   generator. Spec
+   its parsing boundary (string → enum), as does TOTP.rs; TOTP.ts and TOTP.py
+   inside the generator. Spec
    section 5 allows both.
  * **Fractional token length** (`length-fractional`) is unrepresentable in the
    typed APIs of Hermod (`UInt32`) and TOTP.rs (`u32`), a **negative validity
    time** (`validity-negative`) in that of TOTP.rs (`Duration`) — rejections by
    construction, marked `notApplicable`, not deviations.
  * **`EndTime` return value**: Hermod additionally returns the window end
-   `(S + 1) · V` as a `DateTimeOffset`; TOTP.ts returns only the remaining
-   seconds. Return shapes are API surface, not token format — the vectors'
-   `endTimeUnixSeconds` holds both to the same end.
+   `(S + 1) · V` as a `DateTimeOffset`, and TOTP.rs / TOTP.py as Unix seconds
+   (`end_time`); TOTP.ts returns only the remaining seconds. Return shapes are
+   API surface, not token format — the vectors' `endTimeUnixSeconds` holds all
+   implementations to the same end.
  * **Remaining time as a duration**: Hermod measures it from the unfloored
-   timestamp, exact to the tick (24.001 s at `…785.999`); TOTP.ts and the
-   vectors count whole seconds from the floored timestamp (25 s). Spec
-   section 4.1 allows both: the exact duration's ceiling is always the
-   whole-second value, and both name the same end.
+   timestamp, exact to the tick (24.001 s at `…785.999`); TOTP.ts, TOTP.rs,
+   TOTP.py and the vectors count whole seconds from the floored timestamp
+   (25 s). Spec section 4.1 allows both: the exact duration's ceiling is always
+   the whole-second value, and both name the same end.

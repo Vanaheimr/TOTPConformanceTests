@@ -20,8 +20,9 @@ name: Nightly
 on:
   schedule:
     # 03:29 UTC — off the hour (GitHub's scheduler is busiest then and delays runs by tens
-    # of minutes), and after the Hermod (02:17), TOTP.ts (02:43) and TOTP.rs (02:51) nightlies, so this run
-    # sees the same upstream HEADs those have just tested themselves.
+    # of minutes), and after the Hermod (02:17), TOTP.ts (02:43), TOTP.rs (02:51) and
+    # TOTP.py (02:57) nightlies, so this run sees the same upstream HEADs those have just
+    # tested themselves.
     - cron: '29 3 * * *'
   workflow_dispatch:
 
@@ -194,9 +195,43 @@ jobs:
       - name: Test
         run: cargo test --manifest-path Tests/TOTPConformance_Tests.RS/Cargo.toml
 
+  python-upstream:
+    name: "Python vs upstream HEADs (${{ matrix.os }})"
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Advance submodules to upstream HEADs
+        shell: bash
+        run: |
+          git submodule update --remote --recursive
+          {
+            echo '## Upstream HEADs under test'
+            echo
+            echo '```'
+            git submodule status
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+
+      - name: Test
+        run: python -m unittest discover -s Tests/TOTPConformance_Tests.PY -v
+
   report:
     name: Carry a red night into an issue
-    needs: [ csharp-upstream, typescript-upstream, rust-upstream ]
+    needs: [ csharp-upstream, typescript-upstream, rust-upstream, python-upstream ]
     # Not after a run somebody cancelled, and only for master: a red night on a branch
     # under test is the business of whoever started it.
     if: ${{ !cancelled() && github.ref == 'refs/heads/master' }}
@@ -230,7 +265,7 @@ jobs:
           GH_REPO:   ${{ github.repository }}
           RUN_ID:    ${{ github.run_id }}
           RUN_URL:   ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          GREEN:     ${{ needs.csharp-upstream.result == 'success' && needs.typescript-upstream.result == 'success' && needs.rust-upstream.result == 'success' }}
+          GREEN:     ${{ needs.csharp-upstream.result == 'success' && needs.typescript-upstream.result == 'success' && needs.rust-upstream.result == 'success' && needs.python-upstream.result == 'success' }}
         run: |
           set -euo pipefail
 

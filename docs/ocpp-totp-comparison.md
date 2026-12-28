@@ -7,7 +7,10 @@ normatively defines "**TOTP algorithm, version 1**", and the C# sample code
 printed there is the direct ancestor of Hermod's `TOTPGenerator`. This
 document compares the OCPP text against [our
 specification](../libs/specification/TimeBasedOneTimePasswords/totp-token-format.md)
-and the two implementations, and
+and the implementations ([Hermod](https://github.com/Vanaheimr/Hermod),
+[TOTP.ts](https://github.com/OpenChargingCloud/TOTP.TS),
+[TOTP.rs](https://github.com/OpenChargingCloud/TOTP.RS) and
+[TOTP.py](https://github.com/OpenChargingCloud/TOTP.PY)), and
 collects the points where the OCPP text should be modernized.
 
 Clause references: C25 requirements `C25.FR.xx`, the unnumbered sections "URL
@@ -170,8 +173,11 @@ Ordered roughly by impact; 1–3 are the substantive ones.
 10. **Modernize the C# sample.** `DateTime.UtcNow - new DateTime(1970, 1, 1)`
     predates `DateTimeOffset.UtcNow.ToUnixTimeSeconds()`; the sample performs
     none of the input validation; and it returns only the current token even
-    though validation needs previous/next as well. Pointing at the two
-    maintained open-source implementations (Hermod, TOTP.ts) would shorten
+    though validation needs previous/next as well. Pointing at the maintained
+    open-source implementations ([Hermod](https://github.com/Vanaheimr/Hermod),
+    [TOTP.ts](https://github.com/OpenChargingCloud/TOTP.TS),
+    [TOTP.rs](https://github.com/OpenChargingCloud/TOTP.RS),
+    [TOTP.py](https://github.com/OpenChargingCloud/TOTP.PY)) would shorten
     the section and keep it current.
 
 11. **Editorial.** "verfication" (C25 error handling row), "entered bij EV

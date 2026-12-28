@@ -24,3 +24,7 @@
 	path = libs/MetrologicalCBOR.NET
 	url = https://github.com/Vanaheimr/MetrologicalCBOR.NET.git
 	branch = master
+[submodule "libs/TOTP.PY"]
+	path = libs/TOTP.PY
+	url = https://github.com/OpenChargingCloud/TOTP.PY.git
+	branch = master
