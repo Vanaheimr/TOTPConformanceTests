@@ -173,7 +173,7 @@ namespace cloud.charging.open.TOTP.Conformance.tests
                                 () => TOTPGenerator.GenerateTOTPs(sharedSecret, null, null, null, timestamp, null, (TOTPHashAlgorithm) 42)
                             );
 
-            Assert.That(exception?.Message, Does.StartWith("The hash algorithm must be one of: sha256, sha384, sha512!"));
+            Assert.That(exception?.Message, Does.StartWith("The hash algorithm must be one of: sha256, sha384, sha512, sha3-256, sha3-384, sha3-512!"));
 
         }
 
