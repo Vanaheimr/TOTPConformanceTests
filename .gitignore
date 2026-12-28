@@ -12,6 +12,10 @@ dist/
 # Rust
 target/
 
+# Python
+__pycache__/
+*.py[cod]
+
 # Specification material that must not be redistributed: keep local.
 # (The OCPP extract in specs/ is fine: OCPP is published under CC BY-ND 4.0.)
 specs_localOnly/
