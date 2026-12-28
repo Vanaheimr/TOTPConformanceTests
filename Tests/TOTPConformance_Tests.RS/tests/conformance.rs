@@ -386,14 +386,10 @@ fn answer(verifier: &Verifier, authorization: Option<&str>) -> Result<Answer, Fa
         return Ok(answer("rejected", None));
     };
 
-    // There is no TLS here and so no exporter material. A login configured for
-    // channel binding is let in with no token at all, which TOTP.rs leaves to
-    // its caller.
-    if configuration.tls_channel_binding {
-        return Ok(answer("rejected", None));
-    }
-
-    let mut options = TotpOptions::new(&configuration.shared_secret);
+    // There is no TLS here and so no exporter material: a login configured for
+    // channel binding must be let in with no token at all.
+    let mut options = TotpOptions::new(&configuration.shared_secret)
+        .tls_channel_binding(configuration.tls_channel_binding);
     if let Some(seconds) = configuration.validity_time_seconds {
         options = options.validity_time(Duration::from_secs(seconds));
     }

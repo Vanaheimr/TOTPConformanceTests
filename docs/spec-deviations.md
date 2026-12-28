@@ -107,9 +107,9 @@ rejected wherever they stand (`secret-*-byte-order-mark`,
    answers the verification vectors as one. TOTP.ts and TOTP.rs are libraries:
    they parse the header and verify the token (`verifyTOTP()`,
    `verify_totp_at()`), and the login lookup is up to their caller, here the
-   harness. So is, for TOTP.rs, to refuse a login configured for channel
-   binding on a connection without exporter material; TOTP.ts does that itself
-   when told `tlsChannelBinding`.
+   harness. A login configured for channel binding they refuse themselves on
+   a connection without exporter material, when told `tlsChannelBinding` or
+   `tls_channel_binding`.
  * **Malformed credentials answered with 401**: Hermod's WebSocket server
    does not tell a malformed `Authorization` header from a failed one —
    HTTP binding section 8 allows that (MAY), and the verification vectors'

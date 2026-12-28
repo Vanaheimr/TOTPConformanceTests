@@ -77,9 +77,9 @@ cannot represent). Skips are load-bearing, not noise. All three implement
 every capability. In C# the verification vectors run against a live Hermod
 WebSocketServer whose clock is moved with Styx's `Timestamp` time travel —
 that fixture is `NonParallelizable` and must stay so. In TS and Rust the
-harness looks up the login and `verifyTOTP()` / `verify_totp_at()` decides;
-`verify_totp_at()` knows no "bound tokens only" switch, so the Rust harness
-itself refuses logins configured for channel binding.
+harness looks up the login and `verifyTOTP()` / `verify_totp_at()` decides,
+told by `tlsChannelBinding` / `tls_channel_binding` which logins take bound
+tokens only.
 
 ## Ground rules
 
