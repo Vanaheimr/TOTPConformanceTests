@@ -91,6 +91,11 @@ rejected wherever they stand (`secret-*-byte-order-mark`,
    the WebSocket server (`malformed-totp-truncated-utf8`). No way around the
    token, which had to be known, but not the exact comparison section 5.3
    asks for. TOTP.ts and TOTP.rs rejected all of these already.
+ * **Unused bits of the Base64** in `Authorization: TOTP` were the other way
+   round: Hermod (its .NET decoder) rejected a last character with bits set
+   that encode nothing, TOTP.ts and TOTP.rs ignored them. RFC 4648 section 3.5
+   allows both and the specification had not decided; section 5.1 demands zero
+   now (`*-base64-unused-bits*`). Fixed in TOTP.ts and TOTP.rs on 2026-12-28.
 
 
 ## Differences that are NOT deviations
