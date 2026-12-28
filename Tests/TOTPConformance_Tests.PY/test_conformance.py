@@ -1,5 +1,5 @@
 # Copyright (c) 2026 GraphDefined GmbH <achim.friedland@graphdefined.com>
-# This file is part of TOTPConformanceTests <https://github.com/OpenChargingCloud/TOTPConformanceTests>
+# This file is part of TOTPConformanceTests <https://github.com/Vanaheimr/TOTPConformanceTests>
 # SPDX-License-Identifier: Apache-2.0
 
 """Runs TOTP.py against the canonical vectors: the normative annex in the

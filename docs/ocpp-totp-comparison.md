@@ -8,9 +8,9 @@ printed there is the direct ancestor of Hermod's `TOTPGenerator`. This
 document compares the OCPP text against [our
 specification](../libs/specification/TimeBasedOneTimePasswords/totp-token-format.md)
 and the implementations ([Hermod](https://github.com/Vanaheimr/Hermod),
-[TOTP.ts](https://github.com/OpenChargingCloud/TOTP.TS),
-[TOTP.rs](https://github.com/OpenChargingCloud/TOTP.RS) and
-[TOTP.py](https://github.com/OpenChargingCloud/TOTP.PY)), and
+[TOTP.ts](https://github.com/Vanaheimr/TOTP.TS),
+[TOTP.rs](https://github.com/Vanaheimr/TOTP.RS) and
+[TOTP.py](https://github.com/Vanaheimr/TOTP.PY)), and
 collects the points where the OCPP text should be modernized.
 
 Clause references: C25 requirements `C25.FR.xx`, the unnumbered sections "URL
@@ -175,9 +175,9 @@ Ordered roughly by impact; 1–3 are the substantive ones.
     none of the input validation; and it returns only the current token even
     though validation needs previous/next as well. Pointing at the maintained
     open-source implementations ([Hermod](https://github.com/Vanaheimr/Hermod),
-    [TOTP.ts](https://github.com/OpenChargingCloud/TOTP.TS),
-    [TOTP.rs](https://github.com/OpenChargingCloud/TOTP.RS),
-    [TOTP.py](https://github.com/OpenChargingCloud/TOTP.PY)) would shorten
+    [TOTP.ts](https://github.com/Vanaheimr/TOTP.TS),
+    [TOTP.rs](https://github.com/Vanaheimr/TOTP.RS),
+    [TOTP.py](https://github.com/Vanaheimr/TOTP.PY)) would shorten
     the section and keep it current.
 
 11. **Editorial.** "verfication" (C25 error handling row), "entered bij EV

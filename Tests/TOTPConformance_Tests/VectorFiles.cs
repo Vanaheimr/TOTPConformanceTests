@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2024-2026 GraphDefined GmbH <achim.friedland@graphdefined.com>
- * This file is part of TOTPConformanceTests <https://github.com/OpenChargingCloud/TOTPConformanceTests>
+ * This file is part of TOTPConformanceTests <https://github.com/Vanaheimr/TOTPConformanceTests>
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.

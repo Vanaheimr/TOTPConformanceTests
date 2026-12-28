@@ -8,11 +8,11 @@
 	branch = master
 [submodule "libs/TOTP.TS"]
 	path = libs/TOTP.TS
-	url = https://github.com/OpenChargingCloud/TOTP.TS.git
+	url = https://github.com/Vanaheimr/TOTP.TS.git
 	branch = master
 [submodule "libs/TOTP.RS"]
 	path = libs/TOTP.RS
-	url = https://github.com/OpenChargingCloud/TOTP.RS.git
+	url = https://github.com/Vanaheimr/TOTP.RS.git
 	branch = master
 [submodule "libs/specification"]
 	path = libs/specification
@@ -26,5 +26,5 @@
 	branch = master
 [submodule "libs/TOTP.PY"]
 	path = libs/TOTP.PY
-	url = https://github.com/OpenChargingCloud/TOTP.PY.git
+	url = https://github.com/Vanaheimr/TOTP.PY.git
 	branch = master

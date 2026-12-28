@@ -1,16 +1,16 @@
 # Time-based One-Time Passwords (TOTPs) Conformance Tests
 
-[![CI](https://github.com/OpenChargingCloud/TOTPConformanceTests/actions/workflows/ci.yml/badge.svg)](https://github.com/OpenChargingCloud/TOTPConformanceTests/actions/workflows/ci.yml)
-[![Nightly](https://github.com/OpenChargingCloud/TOTPConformanceTests/actions/workflows/nightly.yml/badge.svg)](https://github.com/OpenChargingCloud/TOTPConformanceTests/actions/workflows/nightly.yml)
+[![CI](https://github.com/Vanaheimr/TOTPConformanceTests/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanaheimr/TOTPConformanceTests/actions/workflows/ci.yml)
+[![Nightly](https://github.com/Vanaheimr/TOTPConformanceTests/actions/workflows/nightly.yml/badge.svg)](https://github.com/Vanaheimr/TOTPConformanceTests/actions/workflows/nightly.yml)
 
 Conformance test suite for the **Open Charging Technology TOTP token format** — the
 machine-to-machine Time-based One-Time Password format shared by four
 implementations:
 
  * **[Vanaheimr Hermod](https://github.com/Vanaheimr/Hermod)** (`TOTPGenerator`, C#/.NET)
- * **[TOTP.TS](https://github.com/OpenChargingCloud/TOTP.TS)** (`@open-charging-cloud/totp`, TypeScript/Node)
- * **[TOTP.RS](https://github.com/OpenChargingCloud/TOTP.RS)** (`open-charging-cloud-totp`, Rust, a port of TOTP.TS)
- * **[TOTP.PY](https://github.com/OpenChargingCloud/TOTP.PY)** (`open-charging-cloud-totp`, Python, a pure-stdlib port of TOTP.TS/TOTP.RS)
+ * **[TOTP.TS](https://github.com/Vanaheimr/TOTP.TS)** (`@open-charging-cloud/totp`, TypeScript/Node)
+ * **[TOTP.RS](https://github.com/Vanaheimr/TOTP.RS)** (`open-charging-cloud-totp`, Rust, a port of TOTP.TS)
+ * **[TOTP.PY](https://github.com/Vanaheimr/TOTP.PY)** (`open-charging-cloud-totp`, Python, a pure-stdlib port of TOTP.TS/TOTP.RS)
 
 All derive **byte-identical tokens** for the same shared secret, time slot,
 length, alphabet and hash algorithm. That agreement used to rest on
@@ -46,14 +46,14 @@ authentication.
 |-----------|---------|
 | [`libs/specification`](https://github.com/OpenChargingTechnology/Whitepapers) | The specification and its normative test-vector annex (`TimeBasedOneTimePasswords/`) |
 | [`libs/Hermod`](https://github.com/Vanaheimr/Hermod) | Implementation under test #1: `TOTPGenerator` (C#) |
-| [`libs/TOTP.TS`](https://github.com/OpenChargingCloud/TOTP.TS) | Implementation under test #2: `@open-charging-cloud/totp` (TypeScript) |
-| [`libs/TOTP.RS`](https://github.com/OpenChargingCloud/TOTP.RS) | Implementation under test #3: `open-charging-cloud-totp` (Rust) |
-| [`libs/TOTP.PY`](https://github.com/OpenChargingCloud/TOTP.PY) | Implementation under test #4: `open-charging-cloud-totp` (Python) |
+| [`libs/TOTP.TS`](https://github.com/Vanaheimr/TOTP.TS) | Implementation under test #2: `@open-charging-cloud/totp` (TypeScript) |
+| [`libs/TOTP.RS`](https://github.com/Vanaheimr/TOTP.RS) | Implementation under test #3: `open-charging-cloud-totp` (Rust) |
+| [`libs/TOTP.PY`](https://github.com/Vanaheimr/TOTP.PY) | Implementation under test #4: `open-charging-cloud-totp` (Python) |
 | [`libs/Styx`](https://github.com/Vanaheimr/Styx) | Foundation of Hermod |
 | [`libs/MetrologicalCBOR.NET`](https://github.com/Vanaheimr/MetrologicalCBOR.NET) | Foundation of Styx, which references it as a sibling directory and does not build without it |
 
 ```bash
-git clone --recurse-submodules https://github.com/OpenChargingCloud/TOTPConformanceTests.git
+git clone --recurse-submodules https://github.com/Vanaheimr/TOTPConformanceTests.git
 ```
 
 ## Building and testing

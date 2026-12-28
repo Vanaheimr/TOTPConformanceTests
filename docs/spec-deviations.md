@@ -16,7 +16,7 @@ historically performed. Deviations are
    regenerate (commit Whitepapers first, then the implementation repos, then
    the pins here), and delete the characterization test.
 
-TOTP.ts, TOTP.rs and [TOTP.py](https://github.com/OpenChargingCloud/TOTP.PY)
+TOTP.ts, TOTP.rs and [TOTP.py](https://github.com/Vanaheimr/TOTP.PY)
 have no deviations: they implement every validation rule of specification
 section 5.
 
@@ -104,7 +104,7 @@ rejected wherever they stand (`secret-*-byte-order-mark`,
  * **Optional capabilities** — TLS v1.3 channel binding (spec section 6) and
    the `Authorization: TOTP` scheme of the HTTP authentication binding with
    its server-side verification — are implemented by Hermod, TOTP.ts, TOTP.rs
-   and [TOTP.py](https://github.com/OpenChargingCloud/TOTP.PY), so all harnesses
+   and [TOTP.py](https://github.com/Vanaheimr/TOTP.PY), so all harnesses
    run all their vectors. Hermod is a server and answers the verification
    vectors as one. TOTP.ts, TOTP.rs and TOTP.py are libraries: they parse the
    header and verify the token (`verifyTOTP()`, `verify_totp_at()`), and the
