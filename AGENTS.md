@@ -13,7 +13,7 @@ implementations to one set of canonical vectors: Hermod's `TOTPGenerator`
   `totp-token-format.md` (v1.0, final) — the format is FROZEN by deployed
   verifiers; the spec describes it as implemented, quirks included (modulo
   bias, hash-as-ring-buffer, epoch wraparound). Never "improve" the token
-  derivation anywhere. `totp-http-authentication.md` (draft) — the HTTP
+  derivation anywhere. `totp-http-authentication.md` (v1.0, final) — the HTTP
   bindings (`Authorization: TOTP` scheme, `TOTP` request header), written
   against Hermod's `HTTPTOTPAuthentication`/`TOTPHTTPHeader`. Hermod's
   WebSocket server verifies all three bindings (bound tokens over HTTP/3
@@ -71,10 +71,10 @@ Regenerating (after a generator change) additionally refreshes the vendored
 copies: append
 `--mirror libs/Hermod/HermodTests/TOTP/TestVectors --mirror libs/TOTP.TS/test/vectors --mirror libs/TOTP.RS/tests/vectors --mirror libs/TOTP.PY/tests/vectors`.
 
-Expected: C# 181 passed / 1 skipped (length-fractional, not representable in
-the UInt32 API), TS 166 passed / 0 skipped, Rust 165 passed / 2 skipped
+Expected: C# 191 passed / 1 skipped (length-fractional, not representable in
+the UInt32 API), TS 176 passed / 0 skipped, Rust 175 passed / 2 skipped
 (length-fractional and validity-negative, which a `u32` and a `Duration`
-cannot represent), Python 167 passed / 0 skipped. Skips are load-bearing, not noise. All four implement
+cannot represent), Python 177 passed / 0 skipped. Skips are load-bearing, not noise. All four implement
 every capability. In C# the verification vectors run against a live Hermod
 WebSocketServer whose clock is moved with Styx's `Timestamp` time travel —
 that fixture is `NonParallelizable` and must stay so. In TS, Rust and Python the
