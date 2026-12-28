@@ -5,6 +5,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "author": "GraphDefined GmbH <achim.friedland@graphdefined.com>",

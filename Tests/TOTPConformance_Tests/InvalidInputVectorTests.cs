@@ -78,14 +78,23 @@ namespace cloud.charging.open.TOTP.Conformance.tests
 
             var input = Vector.Input;
 
+            TOTPHashAlgorithm? hashAlgorithm = null;
+
             // Hermod takes the hash algorithm as an enum: an unknown algorithm
             // name is rejected at its parsing boundary, which is this
             // implementation's conformant rejection point for these vectors.
-            if (input.HashAlgorithm is not null &&
-               !TOTPHashAlgorithmExtensions.TryParse(input.HashAlgorithm, out _))
+            if (input.HashAlgorithm is not null)
             {
-                Assert.Pass($"Rejected at the parsing boundary: TOTPHashAlgorithmExtensions.TryParse(\"{input.HashAlgorithm}\") returned false.");
+                if (!TOTPHashAlgorithmExtensions.TryParse(input.HashAlgorithm, out var parsedHashAlgorithm))
+                {
+                    Assert.Pass($"Rejected at the parsing boundary: TOTPHashAlgorithmExtensions.TryParse(\"{input.HashAlgorithm}\") returned false.");
+                }
+                hashAlgorithm = parsedHashAlgorithm;
             }
+
+            var tlsExporterMaterial = input.TlsExporterMaterialHex is not null
+                                          ? Convert.FromHexString(input.TlsExporterMaterialHex)
+                                          : null;
 
             var exception = Assert.Catch<Exception>(() => {
 
@@ -102,7 +111,9 @@ namespace cloud.charging.open.TOTP.Conformance.tests
                         : null,
 
                     input.Alphabet,
-                    DateTimeOffset.FromUnixTimeMilliseconds(input.UnixTimestampMillis)
+                    DateTimeOffset.FromUnixTimeMilliseconds(input.UnixTimestampMillis),
+                    tlsExporterMaterial,
+                    hashAlgorithm
 
                 );
 

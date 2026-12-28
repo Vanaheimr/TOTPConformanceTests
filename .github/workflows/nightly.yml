@@ -36,6 +36,20 @@ concurrency:
 
 jobs:
 
+  vectors-upstream:
+    name: "Vector drift guard vs upstream HEAD"
+    runs-on: ubuntu-latest
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Advance specification submodule to upstream HEAD
+        run: git submodule update --init --remote libs/specification
+
+      - name: Verify anchors and generated vector files
+        run: python3 libs/specification/TimeBasedOneTimePasswords/tools/generate-test-vectors.py --check
+
   csharp-upstream:
     name: "C# vs upstream HEADs (${{ matrix.leg }})"
     runs-on: ${{ matrix.os }}
@@ -231,7 +245,7 @@ jobs:
 
   report:
     name: Carry a red night into an issue
-    needs: [ csharp-upstream, typescript-upstream, rust-upstream, python-upstream ]
+    needs: [ vectors-upstream, csharp-upstream, typescript-upstream, rust-upstream, python-upstream ]
     # Not after a run somebody cancelled, and only for master: a red night on a branch
     # under test is the business of whoever started it.
     if: ${{ !cancelled() && github.ref == 'refs/heads/master' }}
@@ -265,7 +279,7 @@ jobs:
           GH_REPO:   ${{ github.repository }}
           RUN_ID:    ${{ github.run_id }}
           RUN_URL:   ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          GREEN:     ${{ needs.csharp-upstream.result == 'success' && needs.typescript-upstream.result == 'success' && needs.rust-upstream.result == 'success' && needs.python-upstream.result == 'success' }}
+          GREEN:     ${{ needs.vectors-upstream.result == 'success' && needs.csharp-upstream.result == 'success' && needs.typescript-upstream.result == 'success' && needs.rust-upstream.result == 'success' && needs.python-upstream.result == 'success' }}
         run: |
           set -euo pipefail
 

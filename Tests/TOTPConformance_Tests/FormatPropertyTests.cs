@@ -139,6 +139,27 @@ namespace cloud.charging.open.TOTP.Conformance.tests
 
         #endregion
 
+        #region RingBuffer_PositionRepeatsAfterHashLength
+
+        /// <summary>
+        /// The hash is read as a ring buffer: position i + hashLength repeats
+        /// position i verbatim (length 96 = 3 x 32 bytes for SHA-256).
+        /// </summary>
+        [Test]
+        public void RingBuffer_PositionRepeatsAfterHashLength()
+        {
+
+            var (current, _, _) = TOTPGenerator.GenerateTOTP(sharedSecret, TimeSpan.FromSeconds(30), 96, null, timestamp);
+
+            Assert.Multiple(() => {
+                Assert.That(current.Substring(32, 32), Is.EqualTo(current.Substring(0, 32)));
+                Assert.That(current.Substring(64, 32), Is.EqualTo(current.Substring(0, 32)));
+            });
+
+        }
+
+        #endregion
+
         #region UnknownHashAlgorithmEnumValue_Throws
 
         [Test]

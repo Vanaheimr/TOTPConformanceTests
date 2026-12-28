@@ -20,6 +20,7 @@ import { describe, expect, it } from "vitest";
 import { formatTOTPAuthorization,
          generateTOTPs,
          parseTOTPAuthorization,
+         TLS_EXPORTER_LABEL,
          verifyTOTP,
          type GenerateTOTPOptions,
          type TOTPCredentials,
@@ -215,7 +216,14 @@ describe("Invalid input vectors", () => {
         }
 
         it(vector.id, () => {
-            expect(() => run(vector.input)).toThrow(vector.expectedError);
+            let caught: unknown;
+            try {
+                run(vector.input);
+            } catch (error) {
+                caught = error;
+            }
+            expect(caught).toBeInstanceOf(Error);
+            expect((caught as Error).message.startsWith(vector.expectedError)).toBe(true);
         });
 
     }
@@ -249,6 +257,25 @@ describe("Format properties", () => {
         const totp = generateTOTPs(sharedSecret, 30, 96, null, timestamp).current;
         expect(totp.slice(32, 64)).toBe(totp.slice(0, 32));
         expect(totp.slice(64, 96)).toBe(totp.slice(0, 32));
+    });
+
+    it("empty TLS exporter material equals no material", () => {
+        const raw   = generateTOTPs({ sharedSecret, timestamp });
+        const empty = generateTOTPs({ sharedSecret, timestamp, tlsExporterMaterial: new Uint8Array(0) });
+        expect(empty).toEqual(raw);
+    });
+
+    it("channel binding changes every token", () => {
+        const material = Uint8Array.from({ length: 32 }, (_, i) => i);
+        const raw      = generateTOTPs({ sharedSecret, timestamp });
+        const bound    = generateTOTPs({ sharedSecret, timestamp, tlsExporterMaterial: material });
+        expect(bound.previous).not.toBe(raw.previous);
+        expect(bound.current).not.toBe(raw.current);
+        expect(bound.next).not.toBe(raw.next);
+    });
+
+    it("TLS exporter label is frozen", () => {
+        expect(TLS_EXPORTER_LABEL).toBe("EXPORTER-Time-Based-One-Time-Password-v1");
     });
 
     // The vectors name the whitespace characters of spec section 3 and a few

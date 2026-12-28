@@ -74,9 +74,9 @@ namespace cloud.charging.open.TOTP.Conformance.tests
                             Is.SubsetOf(VectorFiles.Capabilities),
                             "This harness lacks a capability the vector file requires!");
 
-                Assert.That(VectorFiles.HttpAuth.Vectors,        Has.Count.GreaterThanOrEqualTo(4));
-                Assert.That(VectorFiles.HttpAuth.ParseVectors,   Has.Count.GreaterThanOrEqualTo(1));
-                Assert.That(VectorFiles.HttpAuth.InvalidHeaders, Has.Count.GreaterThanOrEqualTo(8));
+                Assert.That(VectorFiles.HttpAuth.Vectors,        Has.Count.GreaterThanOrEqualTo(5));
+                Assert.That(VectorFiles.HttpAuth.ParseVectors,   Has.Count.GreaterThanOrEqualTo(10));
+                Assert.That(VectorFiles.HttpAuth.InvalidHeaders, Has.Count.GreaterThanOrEqualTo(16));
 
             });
 

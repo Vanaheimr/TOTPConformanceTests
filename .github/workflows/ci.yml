@@ -8,6 +8,9 @@ on:
   # Manual runs from the Actions tab ("Run workflow"), same as nightly.yml.
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   # Pull requests: one run per branch, newest wins — a run against a head that has been
   # superseded is answering a question nobody is asking any more.
@@ -157,6 +160,9 @@ jobs:
       # runtime dependency fails as ERR_MODULE_NOT_FOUND before a single vector runs.
       - name: Install the implementation's dependencies
         run: npm --prefix libs/TOTP.TS ci
+
+      - name: Typecheck
+        run: npm --prefix Tests/TOTPConformance_Tests.TS run typecheck
 
       - name: Test
         run: npm --prefix Tests/TOTPConformance_Tests.TS test

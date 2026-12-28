@@ -71,8 +71,8 @@ Regenerating (after a generator change) additionally refreshes the vendored
 copies: append
 `--mirror libs/Hermod/HermodTests/TOTP/TestVectors --mirror libs/TOTP.TS/test/vectors --mirror libs/TOTP.RS/tests/vectors --mirror libs/TOTP.PY/tests/vectors`.
 
-Expected: C# 180 passed / 1 skipped (length-fractional, not representable in
-the UInt32 API), TS 163 passed / 0 skipped, Rust 162 passed / 2 skipped
+Expected: C# 181 passed / 1 skipped (length-fractional, not representable in
+the UInt32 API), TS 166 passed / 0 skipped, Rust 165 passed / 2 skipped
 (length-fractional and validity-negative, which a `u32` and a `Duration`
 cannot represent), Python 167 passed / 0 skipped. Skips are load-bearing, not noise. All four implement
 every capability. In C# the verification vectors run against a live Hermod

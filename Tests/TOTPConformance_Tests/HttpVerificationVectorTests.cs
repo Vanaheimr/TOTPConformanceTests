@@ -183,7 +183,9 @@ namespace cloud.charging.open.TOTP.Conformance.tests
 
             request.Append("\r\n");
 
-            await stream.WriteAsync(Encoding.ASCII.GetBytes(request.ToString()));
+            // UTF-8 rather than ASCII so a future malformed vector containing
+            // non-ASCII bytes reaches Hermod intact instead of being replaced with '?'.
+            await stream.WriteAsync(Encoding.UTF8.GetBytes(request.ToString()));
 
             // Only the status line matters: "HTTP/1.1 101 Switching Protocols".
             var buffer    = new Byte[1024];

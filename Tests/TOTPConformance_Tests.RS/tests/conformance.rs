@@ -13,7 +13,7 @@ use std::time::Duration;
 use libtest_mimic::{Arguments, Failed, Trial};
 use open_charging_cloud_totp::{
     format_totp_authorization, generate_totps_at, parse_totp_authorization, verify_totp_at,
-    HashAlgorithm, TotpError, TotpOptions, Totps,
+    HashAlgorithm, TotpError, TotpOptions, Totps, TLS_EXPORTER_LABEL,
 };
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
@@ -208,12 +208,19 @@ fn skipped(name: String) -> Trial {
 }
 
 fn generate(input: &Input) -> Result<Result<Totps, TotpError>, Failed> {
-    let hex = input.tls_exporter_material_hex.as_deref().unwrap_or("");
-    let material = (0..hex.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16))
-        .collect::<Result<Vec<u8>, _>>()?;
-    let mut options = TotpOptions::new(&input.shared_secret).tls_exporter_material(&material);
+    let material = match &input.tls_exporter_material_hex {
+        Some(hex) => Some(
+            (0..hex.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&hex[i..i + 2], 16))
+                .collect::<Result<Vec<u8>, _>>()?,
+        ),
+        None => None,
+    };
+    let mut options = TotpOptions::new(&input.shared_secret);
+    if let Some(material) = material.as_deref() {
+        options = options.tls_exporter_material(material);
+    }
 
     // What the typed API cannot represent fails here. It belongs under
     // "notApplicable" in the generator, and is no rejection by TOTP.rs.
@@ -474,6 +481,44 @@ fn format_properties(trials: &mut Vec<Trial>) {
             let options = TotpOptions::new(SHARED_SECRET).totp_length(96);
             let totp = generate_totps_at(&options, TIMESTAMP)?.current;
             check("repetition", &totp, &totp[..32].repeat(3))
+        },
+    ));
+
+    trials.push(Trial::test(
+        "format: empty TLS exporter material equals no material",
+        || {
+            let raw = generate_totps_at(&TotpOptions::new(SHARED_SECRET), TIMESTAMP)?;
+            let empty = generate_totps_at(
+                &TotpOptions::new(SHARED_SECRET).tls_exporter_material(&[]),
+                TIMESTAMP,
+            )?;
+            check("tokens", empty, raw)
+        },
+    ));
+
+    trials.push(Trial::test(
+        "format: channel binding changes every token",
+        || {
+            let material: Vec<u8> = (0..32).collect();
+            let raw = generate_totps_at(&TotpOptions::new(SHARED_SECRET), TIMESTAMP)?;
+            let bound = generate_totps_at(
+                &TotpOptions::new(SHARED_SECRET).tls_exporter_material(&material),
+                TIMESTAMP,
+            )?;
+            check("previous changed", bound.previous != raw.previous, true)?;
+            check("current changed", bound.current != raw.current, true)?;
+            check("next changed", bound.next != raw.next, true)
+        },
+    ));
+
+    trials.push(Trial::test(
+        "format: TLS exporter label is frozen",
+        || {
+            check(
+                "label",
+                TLS_EXPORTER_LABEL,
+                "EXPORTER-Time-Based-One-Time-Password-v1",
+            )
         },
     ));
 
