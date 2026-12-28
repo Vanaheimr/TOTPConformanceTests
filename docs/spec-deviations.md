@@ -76,6 +76,14 @@ rejected wherever they stand (`secret-*-byte-order-mark`,
    whose tokens then contained halves of surrogate pairs, and rejected by
    TOTP.ts for "duplicate characters". Both reject it with a message of its
    own now (`alphabet-outside-bmp*`).
+ * **The login of `Authorization: TOTP`** had the same gap, found when
+   TOTP.rs was compared to TOTP.ts on random headers: a U+FEFF around it was
+   trimmed by TOTP.ts and part of the login elsewhere, a U+0085 trimmed by
+   Hermod alone - by its WebSocket and proxy clients even before they built
+   the header. The HTTP specification had not said that a login is trimmed at
+   all; its section 5.1 does now, with the whitespace of the token format,
+   and has both characters rejected (`login-*-byte-order-mark`,
+   `login-*-next-line`). Fixed in all three on 2026-12-28.
 
 
 ## Differences that are NOT deviations
