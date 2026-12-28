@@ -84,6 +84,13 @@ rejected wherever they stand (`secret-*-byte-order-mark`,
    all; its section 5.1 does now, with the whitespace of the token format,
    and has both characters rejected (`login-*-byte-order-mark`,
    `login-*-next-line`). Fixed in all three on 2026-12-28.
+ * **Lenient decoding of `Authorization: TOTP`** in Hermod, found by the same
+   comparison of headers and fixed on 2026-12-28: it replaced bytes that are
+   not UTF-8, dropped an incomplete character at the end, completed half a
+   padding and trimmed the Base64. A valid token with a byte 0xC3 behind it was let in by
+   the WebSocket server (`malformed-totp-truncated-utf8`). No way around the
+   token, which had to be known, but not the exact comparison section 5.3
+   asks for. TOTP.ts and TOTP.rs rejected all of these already.
 
 
 ## Differences that are NOT deviations
