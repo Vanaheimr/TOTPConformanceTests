@@ -19,6 +19,7 @@
 
 using NUnit.Framework;
 
+using org.GraphDefined.Vanaheimr.TOTP;
 using org.GraphDefined.Vanaheimr.Hermod;
 using org.GraphDefined.Vanaheimr.Hermod.HTTP;
 
@@ -54,6 +55,21 @@ namespace cloud.charging.open.TOTP.Conformance.tests
         public static IEnumerable<TestCaseData> InvalidHeaders()
             => VectorFiles.HttpAuth.InvalidHeaders.Select(vector => new TestCaseData(vector).SetArgDisplayNames(vector.Id));
 
+        public static IEnumerable<TestCaseData> InvalidInputs()
+            => VectorFiles.HttpAuth.InvalidInputs.Select(vector => new TestCaseData(vector).SetArgDisplayNames(vector.Id));
+
+        public static IEnumerable<TestCaseData> HeaderBuildVectors()
+            => VectorFiles.HttpHeader.Vectors.Select(vector => new TestCaseData(vector).SetArgDisplayNames(vector.Id));
+
+        public static IEnumerable<TestCaseData> HeaderParseVectors()
+            => VectorFiles.HttpHeader.ParseVectors.Select(vector => new TestCaseData(vector).SetArgDisplayNames(vector.Id));
+
+        public static IEnumerable<TestCaseData> HeaderInvalidHeaders()
+            => VectorFiles.HttpHeader.InvalidHeaders.Select(vector => new TestCaseData(vector).SetArgDisplayNames(vector.Id));
+
+        public static IEnumerable<TestCaseData> HeaderInvalidInputs()
+            => VectorFiles.HttpHeader.InvalidInputs.Select(vector => new TestCaseData(vector).SetArgDisplayNames(vector.Id));
+
         #endregion
 
 
@@ -73,10 +89,18 @@ namespace cloud.charging.open.TOTP.Conformance.tests
                 Assert.That(VectorFiles.HttpAuth.Requires,
                             Is.SubsetOf(VectorFiles.Capabilities),
                             "This harness lacks a capability the vector file requires!");
+                Assert.That(VectorFiles.HttpHeader.Requires,
+                            Is.SubsetOf(VectorFiles.Capabilities),
+                            "This harness lacks a capability the TOTP header vector file requires!");
 
-                Assert.That(VectorFiles.HttpAuth.Vectors,        Has.Count.GreaterThanOrEqualTo(5));
-                Assert.That(VectorFiles.HttpAuth.ParseVectors,   Has.Count.GreaterThanOrEqualTo(10));
-                Assert.That(VectorFiles.HttpAuth.InvalidHeaders, Has.Count.GreaterThanOrEqualTo(16));
+                Assert.That(VectorFiles.HttpAuth.Vectors,          Has.Count.GreaterThanOrEqualTo(5));
+                Assert.That(VectorFiles.HttpAuth.ParseVectors,     Has.Count.GreaterThanOrEqualTo(10));
+                Assert.That(VectorFiles.HttpAuth.InvalidHeaders,   Has.Count.GreaterThanOrEqualTo(16));
+                Assert.That(VectorFiles.HttpAuth.InvalidInputs,    Has.Count.GreaterThanOrEqualTo(5));
+                Assert.That(VectorFiles.HttpHeader.Vectors,        Has.Count.GreaterThanOrEqualTo(4));
+                Assert.That(VectorFiles.HttpHeader.ParseVectors,   Has.Count.GreaterThanOrEqualTo(3));
+                Assert.That(VectorFiles.HttpHeader.InvalidHeaders, Has.Count.GreaterThanOrEqualTo(10));
+                Assert.That(VectorFiles.HttpHeader.InvalidInputs,  Has.Count.GreaterThanOrEqualTo(4));
 
             });
 
@@ -139,6 +163,64 @@ namespace cloud.charging.open.TOTP.Conformance.tests
             Assert.That(HTTPTOTPAuthentication.TryParseHTTPHeader(Vector.Header, out _),
                         Is.False,
                         $"'{Vector.Header}' must be rejected!");
+
+        }
+
+        [TestCaseSource(nameof(InvalidInputs))]
+        public void RejectsInvalidInput(InvalidAuthInputVector Vector)
+        {
+
+            Assert.Multiple(() => {
+                Assert.That(HTTPTOTPAuthentication.TryCreate(Vector.Input.Login, Vector.Input.Totp, out _), Is.False, Vector.Id);
+                Assert.That(TOTPAuthorization.TryFormat(Vector.Input.Login, Vector.Input.Totp, out _),      Is.False, Vector.Id);
+            });
+
+        }
+
+        [TestCaseSource(nameof(HeaderBuildVectors))]
+        public void BuildsAndRoundTripsTotpHeader(HttpHeaderVector Vector)
+        {
+
+            var formatted = TOTPHTTPHeader.Format((TOTPHTTPHeaderType) Vector.Input.Type, Vector.Input.Value);
+            Assert.That(formatted, Is.EqualTo(Vector.Expected.Header), "build");
+
+            Assert.That(TOTPHTTPHeader.TryParse(formatted, out var parsed, out _), Is.True, "round-trip");
+            Assert.Multiple(() => {
+                Assert.That((Int32) parsed!.Type, Is.EqualTo(Vector.Input.Type));
+                Assert.That(parsed.Value,         Is.EqualTo(Vector.Input.Value));
+            });
+
+        }
+
+        [TestCaseSource(nameof(HeaderParseVectors))]
+        public void ParsesLenientTotpHeader(HttpHeaderParseVector Vector)
+        {
+
+            Assert.That(TOTPHTTPHeader.TryParse(Vector.Header, out var parsed, out _), Is.True, Vector.Id);
+            Assert.Multiple(() => {
+                Assert.That((Int32) parsed!.Type, Is.EqualTo(Vector.Expected.Type));
+                Assert.That(parsed.Value,         Is.EqualTo(Vector.Expected.Value));
+            });
+
+        }
+
+        [TestCaseSource(nameof(HeaderInvalidHeaders))]
+        public void RejectsInvalidTotpHeader(InvalidHeaderVector Vector)
+        {
+
+            Assert.That(TOTPHTTPHeader.TryParse(Vector.Header, out _, out _), Is.False, Vector.Id);
+
+        }
+
+        [TestCaseSource(nameof(HeaderInvalidInputs))]
+        public void RejectsInvalidTotpHeaderInput(InvalidHeaderInputVector Vector)
+        {
+
+            Assert.That(
+                TOTPHTTPHeader.TryFormat((TOTPHTTPHeaderType) Vector.Input.Type, Vector.Input.Value, out _, out _),
+                Is.False,
+                Vector.Id
+            );
 
         }
 

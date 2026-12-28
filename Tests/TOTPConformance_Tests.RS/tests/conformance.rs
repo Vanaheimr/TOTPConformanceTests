@@ -12,8 +12,9 @@ use std::time::Duration;
 
 use libtest_mimic::{Arguments, Failed, Trial};
 use open_charging_cloud_totp::{
-    format_totp_authorization, generate_totps_at, parse_totp_authorization, verify_totp_at,
-    HashAlgorithm, TotpError, TotpOptions, Totps, TLS_EXPORTER_LABEL,
+    format_totp_authorization, format_totp_header, generate_totps_at, parse_totp_authorization,
+    parse_totp_header, tls_exporter_material_of, verify_totp_at, HashAlgorithm, TotpError,
+    TotpHeaderType, TotpOptions, Totps, TLS_EXPORTER_LABEL,
 };
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
@@ -23,18 +24,20 @@ use serde::Deserialize;
 const IMPLEMENTATION_NAME: &str = "totp.rs";
 
 /// The optional capabilities TOTP.rs provides.
-const CAPABILITIES: [&str; 3] = [
+const CAPABILITIES: [&str; 4] = [
     "tlsChannelBinding",
     "httpAuthentication",
+    "httpTotpHeader",
     "httpVerification",
 ];
 
 /// Every capability name that exists in the vector format at all. A vector
 /// requiring anything outside this list means the vector file is newer than
 /// this harness - fail, never skip silently.
-const KNOWN_CAPABILITIES: [&str; 3] = [
+const KNOWN_CAPABILITIES: [&str; 4] = [
     "tlsChannelBinding",
     "httpAuthentication",
+    "httpTotpHeader",
     "httpVerification",
 ];
 
@@ -120,6 +123,12 @@ struct VectorFile<T> {
 }
 
 #[derive(Deserialize)]
+struct InvalidAuthInput {
+    id: String,
+    input: Credentials,
+}
+
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct HttpAuthFile {
     #[serde(default)]
@@ -127,6 +136,47 @@ struct HttpAuthFile {
     vectors: Vec<RoundTripVector>,
     parse_vectors: Vec<ParseVector>,
     invalid_headers: Vec<InvalidHeader>,
+    #[serde(default)]
+    invalid_inputs: Vec<InvalidAuthInput>,
+}
+
+#[derive(Deserialize)]
+struct HeaderPair {
+    #[serde(rename = "type")]
+    header_type: u8,
+    value: String,
+}
+
+#[derive(Deserialize)]
+struct HeaderRoundTripVector {
+    id: String,
+    input: HeaderPair,
+    expected: Header,
+}
+
+#[derive(Deserialize)]
+struct HeaderParseVector {
+    id: String,
+    header: String,
+    expected: HeaderPair,
+}
+
+#[derive(Deserialize)]
+struct HeaderInvalidInput {
+    id: String,
+    input: HeaderPair,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HttpHeaderFile {
+    #[serde(default)]
+    requires: Vec<String>,
+    vectors: Vec<HeaderRoundTripVector>,
+    parse_vectors: Vec<HeaderParseVector>,
+    invalid_headers: Vec<InvalidHeader>,
+    #[serde(default)]
+    invalid_inputs: Vec<HeaderInvalidInput>,
 }
 
 /// A login's TOTP configuration; the clock is the verifier's.
@@ -157,9 +207,11 @@ struct Answer {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct VerificationVector {
     id: String,
     authorization: Option<String>,
+    tls_exporter_material_hex: Option<String>,
     expected: Answer,
 }
 
@@ -371,13 +423,104 @@ fn http_authentication_vectors(trials: &mut Vec<Trial>) -> Vec<String> {
         }));
     }
 
+    for vector in file.invalid_inputs {
+        let name = format!("http authentication: reject input: {}", vector.id);
+        trials.push(Trial::test(name, move || {
+            check(
+                "accepted",
+                format_totp_authorization(&vector.input.login, &vector.input.totp).is_ok(),
+                false,
+            )
+        }));
+    }
+
+    file.requires
+}
+
+fn http_header_vectors(trials: &mut Vec<Trial>) -> Vec<String> {
+    let file: HttpHeaderFile = load("totp-http-header-vectors.json");
+    let missing = missing(&file.requires);
+
+    if !missing.is_empty() {
+        trials.push(skipped(format!(
+            "http header (requires: {})",
+            missing.join(", ")
+        )));
+        return file.requires;
+    }
+
+    let counts = (
+        file.vectors.len(),
+        file.parse_vectors.len(),
+        file.invalid_headers.len(),
+        file.invalid_inputs.len(),
+    );
+    trials.push(Trial::test("http header: are loaded", move || {
+        let enough = counts.0 >= 4 && counts.1 >= 3 && counts.2 >= 10 && counts.3 >= 4;
+        check("at least 4, 3, 10 and 4", enough, true)
+    }));
+
+    let to_type = |t: u8| match t {
+        0 => TotpHeaderType::Raw,
+        1 => TotpHeaderType::TlsChannelBinding,
+        other => panic!("unexpected header type {other}"),
+    };
+
+    for vector in file.vectors {
+        let name = format!("http header: round-trip: {}", vector.id);
+        trials.push(Trial::test(name, move || {
+            let header_type = to_type(vector.input.header_type);
+            let header = format_totp_header(header_type, &vector.input.value)?;
+            check("header", &header, &vector.expected.header)?;
+            let parsed = parse_totp_header(&header)?;
+            check("type", parsed.header_type, header_type)?;
+            check("value", &parsed.value, &vector.input.value)
+        }));
+    }
+
+    for vector in file.parse_vectors {
+        let name = format!("http header: parse: {}", vector.id);
+        trials.push(Trial::test(name, move || {
+            let parsed = parse_totp_header(&vector.header)?;
+            check(
+                "type",
+                parsed.header_type,
+                to_type(vector.expected.header_type),
+            )?;
+            check("value", &parsed.value, &vector.expected.value)
+        }));
+    }
+
+    for vector in file.invalid_headers {
+        let name = format!("http header: reject: {}", vector.id);
+        trials.push(Trial::test(name, move || {
+            check("accepted", parse_totp_header(&vector.header).is_ok(), false)
+        }));
+    }
+
+    for vector in file.invalid_inputs {
+        let name = format!("http header: reject input: {}", vector.id);
+        trials.push(Trial::test(name, move || {
+            let header_type = to_type(vector.input.header_type);
+            check(
+                "accepted",
+                format_totp_header(header_type, &vector.input.value).is_ok(),
+                false,
+            )
+        }));
+    }
+
     file.requires
 }
 
 /// What a server makes of TOTP.rs: it parses the header, looks up the login and
 /// has `verify_totp_at` decide. The mapping and the answers are the server's
 /// part and stand here, the parsing and the verification are the library's.
-fn answer(verifier: &Verifier, authorization: Option<&str>) -> Result<Answer, Failed> {
+fn answer(
+    verifier: &Verifier,
+    authorization: Option<&str>,
+    tls_exporter_material_hex: Option<&str>,
+) -> Result<Answer, Failed> {
     let answer = |outcome: &str, login| Answer {
         outcome: outcome.to_owned(),
         login,
@@ -393,10 +536,17 @@ fn answer(verifier: &Verifier, authorization: Option<&str>) -> Result<Answer, Fa
         return Ok(answer("rejected", None));
     };
 
-    // There is no TLS here and so no exporter material: a login configured for
-    // channel binding must be let in with no token at all.
+    let material: Vec<u8> = match tls_exporter_material_hex {
+        Some(hex) if configuration.tls_channel_binding => (0..hex.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&hex[i..i + 2], 16))
+            .collect::<Result<Vec<u8>, _>>()?,
+        _ => Vec::new(),
+    };
+
     let mut options = TotpOptions::new(&configuration.shared_secret)
-        .tls_channel_binding(configuration.tls_channel_binding);
+        .tls_channel_binding(configuration.tls_channel_binding)
+        .tls_exporter_material(&material);
     if let Some(seconds) = configuration.validity_time_seconds {
         options = options.validity_time(Duration::from_secs(seconds));
     }
@@ -413,7 +563,7 @@ fn answer(verifier: &Verifier, authorization: Option<&str>) -> Result<Answer, Fa
     let verified = verify_totp_at(&credentials.totp, &options, verifier.unix_timestamp_millis)?;
 
     Ok(if verified {
-        answer("accepted", Some(credentials.login))
+        answer("accepted", Some(credentials.login.clone()))
     } else {
         answer("rejected", None)
     })
@@ -439,7 +589,11 @@ fn http_verification_vectors(trials: &mut Vec<Trial>) -> Vec<String> {
 
         let verifier = Arc::clone(&verifier);
         trials.push(Trial::test(name, move || {
-            let actual = answer(&verifier, vector.authorization.as_deref())?;
+            let actual = answer(
+                &verifier,
+                vector.authorization.as_deref(),
+                vector.tls_exporter_material_hex.as_deref(),
+            )?;
             check("answer", actual, vector.expected)
         }));
     }
@@ -511,16 +665,13 @@ fn format_properties(trials: &mut Vec<Trial>) {
         },
     ));
 
-    trials.push(Trial::test(
-        "format: TLS exporter label is frozen",
-        || {
-            check(
-                "label",
-                TLS_EXPORTER_LABEL,
-                "EXPORTER-Time-Based-One-Time-Password-v1",
-            )
-        },
-    ));
+    trials.push(Trial::test("format: TLS exporter label is frozen", || {
+        check(
+            "label",
+            TLS_EXPORTER_LABEL,
+            "EXPORTER-Time-Based-One-Time-Password-v1",
+        )
+    }));
 
     // The vectors name the whitespace characters of spec section 3 and a few
     // that are none. This asks about every character of the Basic Multilingual
@@ -557,6 +708,168 @@ fn format_properties(trials: &mut Vec<Trial>) {
             Ok(())
         },
     ));
+
+    trials.push(Trial::test(
+        "format: takes the same specification whitespace list for alphabets and logins",
+        || {
+            const WHITESPACE: &str = "\t\n\u{B}\u{C}\r \u{A0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}";
+            const REJECTED: &str = "\u{85}\u{FEFF}";
+            const BASE_ALPHA: &str = "0123456789";
+            const BASE_LOGIN: &str = "station-01";
+            const SAMPLE_TOTP: &str = "CN63y502maVh";
+
+            let plain_alpha =
+                generate_totps_at(&TotpOptions::new(SHARED_SECRET).alphabet(BASE_ALPHA), TIMESTAMP)?
+                    .current;
+            let plain_header = format_totp_authorization(BASE_LOGIN, SAMPLE_TOTP)?;
+
+            for c in ('\0'..='\u{FFFF}').filter(|c| !c.is_alphanumeric()) {
+                let name = format!("{c:?}");
+                if WHITESPACE.contains(c) {
+                    let a_lead = generate_totps_at(
+                        &TotpOptions::new(SHARED_SECRET).alphabet(&format!("{c}{BASE_ALPHA}")),
+                        TIMESTAMP,
+                    )?
+                    .current;
+                    let a_trail = generate_totps_at(
+                        &TotpOptions::new(SHARED_SECRET).alphabet(&format!("{BASE_ALPHA}{c}")),
+                        TIMESTAMP,
+                    )?
+                    .current;
+                    check(&name, a_lead, plain_alpha.clone())?;
+                    check(&name, a_trail, plain_alpha.clone())?;
+                    check(
+                        &name,
+                        generate_totps_at(
+                            &TotpOptions::new(SHARED_SECRET)
+                                .alphabet(&format!("0123{c}456789")),
+                            TIMESTAMP,
+                        )
+                        .is_err(),
+                        true,
+                    )?;
+                    check(
+                        &name,
+                        format_totp_authorization(&format!("{c}{BASE_LOGIN}"), SAMPLE_TOTP)?,
+                        plain_header.clone(),
+                    )?;
+                    check(
+                        &name,
+                        format_totp_authorization(&format!("{BASE_LOGIN}{c}"), SAMPLE_TOTP)?,
+                        plain_header.clone(),
+                    )?;
+                } else if REJECTED.contains(c) {
+                    check(
+                        &name,
+                        generate_totps_at(
+                            &TotpOptions::new(SHARED_SECRET).alphabet(&format!("{c}{BASE_ALPHA}")),
+                            TIMESTAMP,
+                        )
+                        .is_err(),
+                        true,
+                    )?;
+                    check(
+                        &name,
+                        format_totp_authorization(&format!("{c}{BASE_LOGIN}"), SAMPLE_TOTP)
+                            .is_err(),
+                        true,
+                    )?;
+                    check(
+                        &name,
+                        format_totp_authorization(&format!("stat{c}ion"), SAMPLE_TOTP).is_err(),
+                        true,
+                    )?;
+                } else {
+                    check(
+                        &name,
+                        generate_totps_at(
+                            &TotpOptions::new(SHARED_SECRET).alphabet(&format!("{c}{BASE_ALPHA}")),
+                            TIMESTAMP,
+                        )
+                        .is_ok(),
+                        true,
+                    )?;
+                    check(
+                        &name,
+                        format_totp_authorization(&format!("{c}{BASE_LOGIN}"), SAMPLE_TOTP)?
+                            != plain_header,
+                        true,
+                    )?;
+                }
+            }
+
+            Ok(())
+        },
+    ));
+
+    trials.push(Trial::test(
+        "tls: rustls TLS 1.3 channel binding round-trip in memory",
+        || {
+            use rustls::pki_types::ServerName;
+            use rustls::{
+                ClientConfig, ClientConnection, RootCertStore, ServerConfig, ServerConnection,
+            };
+
+            let provider = Arc::new(rustls::crypto::ring::default_provider());
+            let certified = rcgen::generate_simple_self_signed(vec!["localhost".into()])?;
+            let cert = certified.cert.der().clone();
+            let key = rustls::pki_types::PrivateKeyDer::Pkcs8(
+                certified.signing_key.serialize_der().into(),
+            );
+
+            let mut roots = RootCertStore::empty();
+            roots.add(cert.clone())?;
+
+            let client_cfg = Arc::new(
+                ClientConfig::builder_with_provider(Arc::clone(&provider))
+                    .with_protocol_versions(&[&rustls::version::TLS13])?
+                    .with_root_certificates(roots)
+                    .with_no_client_auth(),
+            );
+            let server_cfg = Arc::new(
+                ServerConfig::builder_with_provider(provider)
+                    .with_protocol_versions(&[&rustls::version::TLS13])?
+                    .with_no_client_auth()
+                    .with_single_cert(vec![cert], key)?,
+            );
+
+            let mut client = ClientConnection::new(client_cfg, ServerName::try_from("localhost")?)?;
+            let mut server = ServerConnection::new(server_cfg)?;
+            let mut buf = Vec::new();
+            while client.is_handshaking() || server.is_handshaking() {
+                buf.clear();
+                client.write_tls(&mut buf)?;
+                if !buf.is_empty() {
+                    server.read_tls(&mut buf.as_slice())?;
+                    server.process_new_packets()?;
+                }
+                buf.clear();
+                server.write_tls(&mut buf)?;
+                if !buf.is_empty() {
+                    client.read_tls(&mut buf.as_slice())?;
+                    client.process_new_packets()?;
+                }
+            }
+
+            let client_mat = tls_exporter_material_of(&client)?;
+            let server_mat = tls_exporter_material_of(&server)?;
+            check("exporter material matches", client_mat, server_mat)?;
+
+            let bound = generate_totps_at(
+                &TotpOptions::new(SHARED_SECRET).tls_exporter_material(&client_mat),
+                TIMESTAMP,
+            )?
+            .current;
+            let verified = verify_totp_at(
+                &bound,
+                &TotpOptions::new(SHARED_SECRET)
+                    .tls_channel_binding(true)
+                    .tls_exporter_material(&server_mat),
+                TIMESTAMP,
+            )?;
+            check("bound token verified", verified, true)
+        },
+    ));
 }
 
 fn main() -> ExitCode {
@@ -564,6 +877,7 @@ fn main() -> ExitCode {
     let mut requires = generation_vectors(&mut trials);
     requires.extend(invalid_input_vectors(&mut trials));
     requires.extend(http_authentication_vectors(&mut trials));
+    requires.extend(http_header_vectors(&mut trials));
     requires.extend(http_verification_vectors(&mut trials));
     format_properties(&mut trials);
 

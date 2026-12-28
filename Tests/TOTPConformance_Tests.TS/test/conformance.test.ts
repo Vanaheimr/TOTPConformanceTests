@@ -18,8 +18,10 @@
 import { describe, expect, it } from "vitest";
 
 import { formatTOTPAuthorization,
+         formatTOTPHeader,
          generateTOTPs,
          parseTOTPAuthorization,
+         parseTOTPHeader,
          TLS_EXPORTER_LABEL,
          verifyTOTP,
          type GenerateTOTPOptions,
@@ -33,6 +35,8 @@ import {
     generationVectors,
     httpAuthFile,
     httpAuthFileRequires,
+    httpHeaderFile,
+    httpHeaderFileRequires,
     invalidInputVectors,
     verificationFile,
     verificationFileRequires,
@@ -76,6 +80,7 @@ describe("Vector files", () => {
         // cannot be skipped silently.
         const unknown = [ ...generationVectors.flatMap(vector => vector.requires ?? []),
                           ...httpAuthFileRequires,
+                          ...httpHeaderFileRequires,
                           ...verificationFileRequires ]
             .filter(capability => !KNOWN_CAPABILITIES.has(capability));
         expect(unknown).toEqual([]);
@@ -112,13 +117,51 @@ describe.skipIf(httpAuthFileRequires.some(capability => !CAPABILITIES.has(capabi
             expect(() => parseTOTPAuthorization(vector.header)).toThrow();
         });
 
+    for (const vector of httpAuthFile.invalidInputs ?? [])
+        it(`reject input: ${vector.id}`, () => {
+            expect(() => formatTOTPAuthorization(vector.input)).toThrow();
+        });
+
+});
+
+
+describe.skipIf(httpHeaderFileRequires.some(capability => !CAPABILITIES.has(capability)))("TOTP request header vectors", () => {
+
+    it("are loaded", () => {
+        expect(httpHeaderFile.vectors.length).       toBeGreaterThanOrEqual(4);
+        expect(httpHeaderFile.parseVectors.length).  toBeGreaterThanOrEqual(3);
+        expect(httpHeaderFile.invalidHeaders.length).toBeGreaterThanOrEqual(10);
+        expect(httpHeaderFile.invalidInputs.length). toBeGreaterThanOrEqual(4);
+    });
+
+    for (const vector of httpHeaderFile.vectors)
+        it(`round-trip: ${vector.id}`, () => {
+            expect(formatTOTPHeader(vector.input)).toBe(vector.expected.header);
+            expect(parseTOTPHeader(vector.expected.header)).toEqual(vector.input);
+        });
+
+    for (const vector of httpHeaderFile.parseVectors)
+        it(`parse: ${vector.id}`, () => {
+            expect(parseTOTPHeader(vector.header)).toEqual(vector.expected);
+        });
+
+    for (const vector of httpHeaderFile.invalidHeaders)
+        it(`reject: ${vector.id}`, () => {
+            expect(() => parseTOTPHeader(vector.header)).toThrow();
+        });
+
+    for (const vector of httpHeaderFile.invalidInputs)
+        it(`reject input: ${vector.id}`, () => {
+            expect(() => formatTOTPHeader(vector.input)).toThrow();
+        });
+
 });
 
 
 // What a server makes of TOTP.ts: it parses the header, looks up the login and
 // has verifyTOTP() decide. The mapping and the answers are the server's part
 // and stand here, the parsing and the verification are the library's.
-function answer(authorization: string | null): VerificationVector["expected"] {
+function answer(authorization: string | null, tlsExporterMaterialHex?: string): VerificationVector["expected"] {
 
     if (authorization === null)
         return { outcome: "rejected" };
@@ -135,12 +178,15 @@ function answer(authorization: string | null): VerificationVector["expected"] {
     const { logins, unixTimestampMillis }  = verificationFile.verifier;
     const configuration                    = Object.hasOwn(logins, login) ? logins[login] : undefined;
 
-    // There is no TLS here and so no exporter material: a login configured for
-    // channel binding must be let in with no token at all.
+    const requiresBinding   = configuration?.tlsChannelBinding ?? false;
+    // Per section 5.3, a raw login stays raw even if the TLS connection exports material.
+    const effectiveMaterial = requiresBinding ? bytesOfHex(tlsExporterMaterialHex) : null;
+
     const verified = configuration !== undefined &&
                      verifyTOTP(totp, {
                          ...optionsOf({ ...configuration, unixTimestampMillis }),
-                         tlsChannelBinding: configuration.tlsChannelBinding ?? false
+                         tlsExporterMaterial: effectiveMaterial,
+                         tlsChannelBinding:   requiresBinding
                      });
 
     return verified
@@ -157,7 +203,7 @@ describe.skipIf(verificationFileRequires.some(capability => !CAPABILITIES.has(ca
 
     for (const vector of verificationFile.vectors)
         it(`verify: ${vector.id}`, () => {
-            expect(answer(vector.authorization)).toEqual(vector.expected);
+            expect(answer(vector.authorization, vector.tlsExporterMaterialHex)).toEqual(vector.expected);
         });
 
 });
@@ -166,8 +212,8 @@ describe.skipIf(verificationFileRequires.some(capability => !CAPABILITIES.has(ca
 describe("Generation vectors", () => {
 
     // TOTP.ts runs totp-test-vectors.json of the specification's annex - the
-    // same file the C# harness runs Hermod against, so a divergence of the
-    // two implementations fails here instead of in the field.
+    // same file the C#, Rust and Python harnesses run against, so a divergence
+    // between implementations fails here instead of in the field.
     for (const vector of generationVectors) {
 
         const missing = (vector.requires ?? []).filter(capability => !CAPABILITIES.has(capability));
@@ -185,14 +231,9 @@ describe("Generation vectors", () => {
                 previous:       vector.expected.previous,
                 current:        vector.expected.current,
                 next:           vector.expected.next,
-                remainingTime:  vector.expected.remainingTimeSeconds
+                remainingTime:  vector.expected.remainingTimeSeconds,
+                endTime:        vector.expected.endTimeUnixSeconds
             });
-
-            // The window ends at a fixed instant, (S + 1) * V (spec section
-            // 4.1). TOTP.ts reports whole seconds from the floored timestamp,
-            // so floor + remaining must land exactly on it.
-            expect(Math.floor(vector.input.unixTimestampMillis / 1000) + result.remainingTime)
-                .toBe(vector.expected.endTimeUnixSeconds);
 
         });
 
@@ -317,6 +358,43 @@ describe("Format properties", () => {
                 expect([actual[0], actual[2]],          name).not.toContain(plain);
             }
 
+        }
+
+    });
+
+    it("takes the same specification whitespace list for alphabets and logins", () => {
+
+        const whitespace  = "\t\n\v\f\r \u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u2028\u2029\u202F\u205F\u3000";
+        const rejected    = "\u0085\uFEFF";
+        const baseAlpha   = "0123456789";
+        const baseLogin   = "station-01";
+        const sampleTotp  = "CN63y502maVh";
+
+        const plainAlpha  = generateTOTPs(sharedSecret, null, null, baseAlpha, timestamp).current;
+        const plainHeader = formatTOTPAuthorization({ login: baseLogin, totp: sampleTotp });
+
+        const characters  = Array.from({ length: 0x10000 }, (_, codeUnit) => String.fromCharCode(codeUnit))
+                                 .filter(character => /[\p{Z}\p{Cc}\p{Cf}]/u.test(character));
+
+        for (const character of characters) {
+            const name = `U+${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
+
+            if (whitespace.includes(character)) {
+                expect(generateTOTPs(sharedSecret, null, null, character + baseAlpha, timestamp).current, name).toBe(plainAlpha);
+                expect(generateTOTPs(sharedSecret, null, null, baseAlpha + character, timestamp).current, name).toBe(plainAlpha);
+                expect(() => generateTOTPs(sharedSecret, null, null, `0123${character}456789`, timestamp), name).toThrow();
+                expect(formatTOTPAuthorization({ login: character + baseLogin, totp: sampleTotp }), name).toBe(plainHeader);
+                expect(formatTOTPAuthorization({ login: baseLogin + character, totp: sampleTotp }), name).toBe(plainHeader);
+            } else if (rejected.includes(character)) {
+                expect(() => generateTOTPs(sharedSecret, null, null, character + baseAlpha, timestamp), name).toThrow();
+                expect(() => generateTOTPs(sharedSecret, null, null, baseAlpha + character, timestamp), name).toThrow();
+                expect(() => formatTOTPAuthorization({ login: character + baseLogin, totp: sampleTotp }), name).toThrow();
+                expect(() => formatTOTPAuthorization({ login: baseLogin + character, totp: sampleTotp }), name).toThrow();
+                expect(() => formatTOTPAuthorization({ login: `stat${character}ion`, totp: sampleTotp }), name).toThrow();
+            } else {
+                expect(() => generateTOTPs(sharedSecret, null, null, character + baseAlpha, timestamp), name).not.toThrow();
+                expect(formatTOTPAuthorization({ login: character + baseLogin, totp: sampleTotp }), name).not.toBe(plainHeader);
+            }
         }
 
     });

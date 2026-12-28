@@ -162,7 +162,7 @@ namespace cloud.charging.open.TOTP.Conformance.tests
         /// Ask for a WebSocket upgrade with the given Authorization header, or
         /// none, and return the status code of the answer.
         /// </summary>
-        private async Task<Int32> UpgradeAsync(String? Authorization)
+        private async Task<(Int32 Status, String Headers)> UpgradeAsync(String? Authorization)
         {
 
             var port = server!.IPPort.ToUInt16();
@@ -188,13 +188,12 @@ namespace cloud.charging.open.TOTP.Conformance.tests
             // non-ASCII bytes reaches Hermod intact instead of being replaced with '?'.
             await stream.WriteAsync(Encoding.UTF8.GetBytes(request.ToString()));
 
-            // Only the status line matters: "HTTP/1.1 101 Switching Protocols".
-            var buffer    = new Byte[1024];
+            var buffer    = new Byte[2048];
             var received  = new StringBuilder();
 
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 
-            while (!received.ToString().Contains("\r\n"))
+            while (!received.ToString().Contains("\r\n\r\n"))
             {
                 var read = await stream.ReadAsync(buffer, timeout.Token);
                 if (read == 0)
@@ -202,12 +201,13 @@ namespace cloud.charging.open.TOTP.Conformance.tests
                 received.Append(Encoding.ASCII.GetString(buffer, 0, read));
             }
 
-            var statusLine = received.ToString().Split("\r\n")[0];
+            var raw        = received.ToString();
+            var statusLine = raw.Split("\r\n")[0];
             var parts      = statusLine.Split(' ');
 
             Assert.That(parts, Has.Length.GreaterThanOrEqualTo(2), $"No HTTP status line: '{statusLine}'!");
 
-            return Int32.Parse(parts[1]);
+            return (Int32.Parse(parts[1]), raw);
 
         }
 
@@ -248,7 +248,54 @@ namespace cloud.charging.open.TOTP.Conformance.tests
 
             MoveClockTo(VectorFiles.Verification.Verifier.UnixTimestampMillis);
 
-            var status = await UpgradeAsync(Vector.Authorization);
+            // Vectors carrying TLS v1.3 exporter material exercise Hermod's
+            // verifier (TOTPIsTheOneOf) and TOTP.NET's VerifyTOTP directly,
+            // since plain TCP has no TLS session to export keying material from.
+            if (Vector.TlsExporterMaterialHex is not null)
+            {
+                var material = Convert.FromHexString(Vector.TlsExporterMaterialHex);
+                String outcome;
+                String? authenticatedLogin = null;
+
+                if (Vector.Authorization is null)
+                {
+                    outcome = "rejected";
+                }
+                else if (!TOTPAuthorization.TryParse(Vector.Authorization, out var credentials))
+                {
+                    outcome = "malformed";
+                }
+                else if (server!.ClientTOTPConfig.TryGetValue(credentials.Login, out var config))
+                {
+                    var hermodOk = AWebSocketEndpoint.TOTPIsTheOneOf(config, credentials.TOTP, material);
+                    var effectiveMaterial = config.TLSChannelBinding == true ? material : null;
+                    var coreOk = org.GraphDefined.Vanaheimr.TOTP.TOTPGenerator.VerifyTOTP(
+                        credentials.TOTP,
+                        config.SharedSecret,
+                        config.ValidityTime,
+                        config.Length,
+                        config.Alphabet,
+                        Timestamp.Now,
+                        effectiveMaterial,
+                        config.HashAlgorithm,
+                        config.TLSChannelBinding == true
+                    );
+                    Assert.That(coreOk, Is.EqualTo(hermodOk), "TOTP.NET and Hermod verifier must agree!");
+                    outcome = hermodOk ? "accepted" : "rejected";
+                    if (hermodOk)
+                        authenticatedLogin = credentials.Login;
+                }
+                else
+                {
+                    outcome = "rejected";
+                }
+
+                Assert.That(outcome,            Is.EqualTo(Vector.Expected.Outcome));
+                Assert.That(authenticatedLogin, Is.EqualTo(Vector.Expected.Login));
+                return;
+            }
+
+            var (status, responseHeaders) = await UpgradeAsync(Vector.Authorization);
 
             switch (Vector.Expected.Outcome)
             {
@@ -261,6 +308,8 @@ namespace cloud.charging.open.TOTP.Conformance.tests
 
                 case "rejected":
                     Assert.That(status, Is.EqualTo(401), "rejected: 401 Unauthorized");
+                    Assert.That(responseHeaders, Does.Contain("WWW-Authenticate:").And.Contain("TOTP"),
+                                "401 response should carry a WWW-Authenticate: TOTP challenge");
                     break;
 
                 case "malformed":

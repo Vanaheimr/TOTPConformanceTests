@@ -21,16 +21,16 @@ have no deviations: they implement every validation rule of specification
 section 5.
 
 
-## Hermod
+## TOTP.NET / Hermod
 
 ### timestamp-year-9999 (last slot of the calendar)
 
 Found by the `timestamp-year-9999` vector, which therefore uses
 9999-12-31T23:59:**28**Z: the very last slot of the calendar ends at
 10000-01-01T00:00:00Z (`endTime = (S + 1) · V`, spec section 4.1), which
-Hermod's `DateTimeOffset` `EndTime` cannot represent, so `GenerateTOTPs` throws an
+.NET's `DateTimeOffset` `EndTime` cannot represent, so `GenerateTOTPs` throws an
 `ArgumentOutOfRangeException` instead of returning the — perfectly derivable
-— tokens. TOTP.ts returns no end time and computes the same slot fine.
+— tokens. TOTP.ts, TOTP.rs and TOTP.py represent `endTime` as Unix seconds and compute the same slot fine.
 
 Purely theoretical, recorded for completeness. Pinned by
 `KnownDeviationTests.LastSlotOfTheCalendar_EndTimeOverflows`.
@@ -141,9 +141,9 @@ rejected wherever they stand (`secret-*-byte-order-mark`,
    typed APIs of Hermod (`UInt32`) and TOTP.rs (`u32`), a **negative validity
    time** (`validity-negative`) in that of TOTP.rs (`Duration`) — rejections by
    construction, marked `notApplicable`, not deviations.
- * **`EndTime` return value**: Hermod additionally returns the window end
-   `(S + 1) · V` as a `DateTimeOffset`, and TOTP.rs / TOTP.py as Unix seconds
-   (`end_time`); TOTP.ts returns only the remaining seconds. Return shapes are
+ * **`EndTime` return value**: TOTP.NET / Hermod additionally returns the window end
+   `(S + 1) · V` as a `DateTimeOffset`, and TOTP.ts, TOTP.rs and TOTP.py as Unix seconds
+   (`endTime` / `end_time`). Return shapes are
    API surface, not token format — the vectors' `endTimeUnixSeconds` holds all
    implementations to the same end.
  * **Remaining time as a duration**: Hermod measures it from the unfloored

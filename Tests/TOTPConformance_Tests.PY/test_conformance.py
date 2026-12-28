@@ -37,21 +37,25 @@ from open_charging_cloud_totp import (  # noqa: E402
     AuthorizationError,
     HashAlgorithm,
     TotpError,
+    TotpHeaderError,
+    TotpHeaderType,
     TotpOptions,
     Totps,
     format_totp_authorization,
+    format_totp_header,
     generate_totps_at,
     parse_totp_authorization,
+    parse_totp_header,
     verify_totp_at,
 )
 
 IMPLEMENTATION_NAME = "totp.py"
 
 CAPABILITIES = frozenset(
-    {"tlsChannelBinding", "httpAuthentication", "httpVerification"}
+    {"tlsChannelBinding", "httpAuthentication", "httpTotpHeader", "httpVerification"}
 )
 KNOWN_CAPABILITIES = frozenset(
-    {"tlsChannelBinding", "httpAuthentication", "httpVerification"}
+    {"tlsChannelBinding", "httpAuthentication", "httpTotpHeader", "httpVerification"}
 )
 
 
@@ -87,7 +91,9 @@ def _generate(inp: dict[str, Any]) -> Totps:
 
 
 def _verify_request(
-    verifier: dict[str, Any], authorization: str | None
+    verifier: dict[str, Any],
+    authorization: str | None,
+    tls_exporter_material_hex: str | None = None,
 ) -> dict[str, Any]:
     if authorization is None:
         return {"outcome": "rejected"}
@@ -101,13 +107,21 @@ def _verify_request(
     if config is None:
         return {"outcome": "rejected"}
 
+    requires_binding = config.get("tlsChannelBinding", False)
+    material = (
+        bytes.fromhex(tls_exporter_material_hex)
+        if requires_binding and tls_exporter_material_hex
+        else None
+    )
+
     options = TotpOptions(
         shared_secret=config["sharedSecret"],
         validity_time=config.get("validityTimeSeconds", DEFAULT_VALIDITY_TIME),
         totp_length=config.get("totpLength", DEFAULT_TOTP_LENGTH),
         alphabet=config.get("alphabet", DEFAULT_ALPHABET),
         hash_algorithm=config.get("hashAlgorithm", DEFAULT_HASH_ALGORITHM),
-        tls_channel_binding=config.get("tlsChannelBinding", False),
+        tls_exporter_material=material,
+        tls_channel_binding=requires_binding,
     )
 
     accepted = verify_totp_at(
@@ -126,6 +140,7 @@ def _safe_name(prefix: str, vector_id: str) -> str:
 _GENERATION_FILE = _load("totp-test-vectors.json")
 _INVALID_FILE = _load("totp-invalid-inputs.json")
 _HTTP_AUTH_FILE = _load("totp-http-auth-vectors.json")
+_HTTP_HEADER_FILE = _load("totp-http-header-vectors.json")
 _HTTP_VERIFY_FILE = _load("totp-http-verification-vectors.json")
 
 
@@ -251,6 +266,108 @@ def _attach_http_auth_tests() -> None:
             _make_invalid(vector, missing),
         )
 
+    for vector in _HTTP_AUTH_FILE.get("invalidInputs", []):
+        def _make_invalid_input(v: dict[str, Any], miss: list[str]):
+            def _test(self: unittest.TestCase) -> None:
+                if miss:
+                    self.skipTest(f"requires: {', '.join(miss)}")
+                with self.assertRaises(AuthorizationError):
+                    format_totp_authorization(
+                        v["input"]["login"], v["input"]["totp"]
+                    )
+
+            return _test
+
+        setattr(
+            HttpAuthVectorTests,
+            _safe_name("reject_input", vector["id"]),
+            _make_invalid_input(vector, missing),
+        )
+
+
+class HttpHeaderVectorTests(unittest.TestCase):
+    def test_http_header_vectors_are_loaded(self) -> None:
+        self.assertGreaterEqual(len(_HTTP_HEADER_FILE["vectors"]), 4)
+        self.assertGreaterEqual(len(_HTTP_HEADER_FILE["parseVectors"]), 3)
+        self.assertGreaterEqual(len(_HTTP_HEADER_FILE["invalidHeaders"]), 10)
+        self.assertGreaterEqual(len(_HTTP_HEADER_FILE["invalidInputs"]), 4)
+
+
+def _attach_http_header_tests() -> None:
+    missing = [c for c in _HTTP_HEADER_FILE.get("requires", []) if c not in CAPABILITIES]
+
+    for vector in _HTTP_HEADER_FILE["vectors"]:
+        def _make_roundtrip(v: dict[str, Any], miss: list[str]):
+            def _test(self: unittest.TestCase) -> None:
+                if miss:
+                    self.skipTest(f"requires: {', '.join(miss)}")
+                htype = TotpHeaderType(v["input"]["type"])
+                val = v["input"]["value"]
+                header = format_totp_header(htype, val)
+                self.assertEqual(header, v["expected"]["header"])
+                parsed = parse_totp_header(header)
+                self.assertEqual(parsed.header_type, htype)
+                self.assertEqual(parsed.value, val)
+
+            return _test
+
+        setattr(
+            HttpHeaderVectorTests,
+            _safe_name("header_roundtrip", vector["id"]),
+            _make_roundtrip(vector, missing),
+        )
+
+    for vector in _HTTP_HEADER_FILE["parseVectors"]:
+        def _make_parse(v: dict[str, Any], miss: list[str]):
+            def _test(self: unittest.TestCase) -> None:
+                if miss:
+                    self.skipTest(f"requires: {', '.join(miss)}")
+                parsed = parse_totp_header(v["header"])
+                self.assertEqual(
+                    parsed.header_type, TotpHeaderType(v["expected"]["type"])
+                )
+                self.assertEqual(parsed.value, v["expected"]["value"])
+
+            return _test
+
+        setattr(
+            HttpHeaderVectorTests,
+            _safe_name("header_parse", vector["id"]),
+            _make_parse(vector, missing),
+        )
+
+    for vector in _HTTP_HEADER_FILE["invalidHeaders"]:
+        def _make_invalid(v: dict[str, Any], miss: list[str]):
+            def _test(self: unittest.TestCase) -> None:
+                if miss:
+                    self.skipTest(f"requires: {', '.join(miss)}")
+                with self.assertRaises(TotpHeaderError):
+                    parse_totp_header(v["header"])
+
+            return _test
+
+        setattr(
+            HttpHeaderVectorTests,
+            _safe_name("header_reject", vector["id"]),
+            _make_invalid(vector, missing),
+        )
+
+    for vector in _HTTP_HEADER_FILE["invalidInputs"]:
+        def _make_invalid_input(v: dict[str, Any], miss: list[str]):
+            def _test(self: unittest.TestCase) -> None:
+                if miss:
+                    self.skipTest(f"requires: {', '.join(miss)}")
+                with self.assertRaises(TotpHeaderError):
+                    format_totp_header(v["input"]["type"], v["input"]["value"])
+
+            return _test
+
+        setattr(
+            HttpHeaderVectorTests,
+            _safe_name("header_reject_input", vector["id"]),
+            _make_invalid_input(vector, missing),
+        )
+
 
 class HttpVerificationVectorTests(unittest.TestCase):
     def test_http_verification_vectors_are_loaded(self) -> None:
@@ -266,7 +383,11 @@ def _attach_http_verification_tests() -> None:
             def _test(self: unittest.TestCase) -> None:
                 if miss:
                     self.skipTest(f"requires: {', '.join(miss)}")
-                actual = _verify_request(verifier, v.get("authorization"))
+                actual = _verify_request(
+                    verifier,
+                    v.get("authorization"),
+                    v.get("tlsExporterMaterialHex"),
+                )
                 self.assertEqual(actual, v["expected"])
 
             return _test
@@ -390,12 +511,84 @@ class FormatPropertyTests(unittest.TestCase):
                 self.assertNotEqual(leading, plain, f"U+{codepoint:04X}")
                 self.assertNotEqual(inner, plain, f"U+{codepoint:04X}")
 
+    def test_alphabet_and_login_whitespace_matches_specification_across_bmp(self) -> None:
+        spec_ws = frozenset(
+            "\t\n\u000B\u000C\r \u00A0\u1680"
+            "\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A"
+            "\u2028\u2029\u202F\u205F\u3000"
+        )
+        rejected = frozenset("\u0085\uFEFF")
+        base_alpha = "0123456789"
+        base_login = "station-01"
+        sample_totp = "CN63y502maVh"
+        plain_alpha = generate_totps_at(
+            TotpOptions(self.SHARED_SECRET, alphabet=base_alpha), self.TIMESTAMP
+        ).current
+        plain_header = format_totp_authorization(base_login, sample_totp)
+
+        for codepoint in range(0x10000):
+            if 0xD800 <= codepoint <= 0xDFFF:
+                continue
+            c = chr(codepoint)
+            if c.isalnum():
+                continue
+
+            if c in spec_ws:
+                self.assertEqual(
+                    generate_totps_at(
+                        TotpOptions(self.SHARED_SECRET, alphabet=f"{c}{base_alpha}"),
+                        self.TIMESTAMP,
+                    ).current,
+                    plain_alpha,
+                )
+                self.assertEqual(
+                    generate_totps_at(
+                        TotpOptions(self.SHARED_SECRET, alphabet=f"{base_alpha}{c}"),
+                        self.TIMESTAMP,
+                    ).current,
+                    plain_alpha,
+                )
+                with self.assertRaises(TotpError):
+                    generate_totps_at(
+                        TotpOptions(self.SHARED_SECRET, alphabet=f"0123{c}456789"),
+                        self.TIMESTAMP,
+                    )
+                self.assertEqual(
+                    format_totp_authorization(f"{c}{base_login}", sample_totp),
+                    plain_header,
+                )
+                self.assertEqual(
+                    format_totp_authorization(f"{base_login}{c}", sample_totp),
+                    plain_header,
+                )
+            elif c in rejected:
+                with self.assertRaises(TotpError):
+                    generate_totps_at(
+                        TotpOptions(self.SHARED_SECRET, alphabet=f"{c}{base_alpha}"),
+                        self.TIMESTAMP,
+                    )
+                with self.assertRaises(AuthorizationError):
+                    format_totp_authorization(f"{c}{base_login}", sample_totp)
+                with self.assertRaises(AuthorizationError):
+                    format_totp_authorization(f"stat{c}ion", sample_totp)
+            else:
+                generate_totps_at(
+                    TotpOptions(self.SHARED_SECRET, alphabet=f"{c}{base_alpha}"),
+                    self.TIMESTAMP,
+                )
+                self.assertNotEqual(
+                    format_totp_authorization(f"{c}{base_login}", sample_totp),
+                    plain_header,
+                    f"U+{codepoint:04X}",
+                )
+
     def test_vector_files_require_only_known_capabilities(self) -> None:
         all_requires: list[str] = []
         for data in (
             _GENERATION_FILE,
             _INVALID_FILE,
             _HTTP_AUTH_FILE,
+            _HTTP_HEADER_FILE,
             _HTTP_VERIFY_FILE,
         ):
             all_requires.extend(data.get("requires", []))
@@ -409,6 +602,7 @@ class FormatPropertyTests(unittest.TestCase):
 _attach_generation_tests()
 _attach_invalid_input_tests()
 _attach_http_auth_tests()
+_attach_http_header_tests()
 _attach_http_verification_tests()
 
 

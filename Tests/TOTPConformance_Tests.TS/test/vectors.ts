@@ -32,6 +32,7 @@ export const IMPLEMENTATION_NAME = "totp.ts";
 export const CAPABILITIES: ReadonlySet<string> = new Set([
     "tlsChannelBinding",
     "httpAuthentication",
+    "httpTotpHeader",
     "httpVerification"
 ]);
 
@@ -43,6 +44,7 @@ export const CAPABILITIES: ReadonlySet<string> = new Set([
 export const KNOWN_CAPABILITIES: ReadonlySet<string> = new Set([
     "tlsChannelBinding",
     "httpAuthentication",
+    "httpTotpHeader",
     "httpVerification"
 ]);
 
@@ -105,11 +107,43 @@ export interface HttpAuthInvalidHeader {
     header:       string;
 }
 
+export interface HttpAuthInvalidInput {
+    id:           string;
+    description:  string;
+    input:        HttpAuthCredentials;
+}
+
+export interface HttpHeaderPair {
+    type:   0 | 1;
+    value:  string;
+}
+
+export interface HttpHeaderRoundTripVector {
+    id:           string;
+    description:  string;
+    input:        HttpHeaderPair;
+    expected:     { header: string };
+}
+
+export interface HttpHeaderParseVector {
+    id:           string;
+    description:  string;
+    header:       string;
+    expected:     HttpHeaderPair;
+}
+
+export interface HttpHeaderInvalidInput {
+    id:           string;
+    description:  string;
+    input:        HttpHeaderPair;
+}
+
 export interface VerificationVector {
-    id:             string;
-    description:    string;
-    authorization:  string | null;
-    expected:       { outcome: "accepted" | "rejected" | "malformed"; login?: string };
+    id:                      string;
+    description:             string;
+    authorization:           string | null;
+    tlsExporterMaterialHex?: string;
+    expected:                { outcome: "accepted" | "rejected" | "malformed"; login?: string };
 }
 
 /** A login's TOTP configuration; the clock is the verifier's. */
@@ -136,6 +170,13 @@ interface VectorFile<T> {
 interface HttpAuthVectorFile extends VectorFile<HttpAuthRoundTripVector> {
     parseVectors:    HttpAuthParseVector[];
     invalidHeaders:  HttpAuthInvalidHeader[];
+    invalidInputs?:  HttpAuthInvalidInput[];
+}
+
+interface HttpHeaderVectorFile extends VectorFile<HttpHeaderRoundTripVector> {
+    parseVectors:    HttpHeaderParseVector[];
+    invalidHeaders:  HttpAuthInvalidHeader[];
+    invalidInputs:   HttpHeaderInvalidInput[];
 }
 
 
@@ -152,8 +193,14 @@ export const invalidInputVectors  = (load("totp-invalid-inputs.json") as VectorF
  * The HTTP authentication vectors (totp-http-authentication.md of the
  * specification) are capability-gated as a whole file, not per vector.
  */
-export const httpAuthFile          = load("totp-http-auth-vectors.json") as HttpAuthVectorFile;
-export const httpAuthFileRequires  = httpAuthFile.requires ?? [];
+export const httpAuthFile            = load("totp-http-auth-vectors.json")   as HttpAuthVectorFile;
+export const httpAuthFileRequires    = httpAuthFile.requires ?? [];
+
+/**
+ * The standalone TOTP request header vectors (section 6), gated as a whole file.
+ */
+export const httpHeaderFile          = load("totp-http-header-vectors.json") as HttpHeaderVectorFile;
+export const httpHeaderFileRequires  = httpHeaderFile.requires ?? [];
 
 /**
  * The server verification vectors (sections 5.3, 6.2 and 8), gated as a

@@ -34,7 +34,7 @@ namespace cloud.charging.open.TOTP.Conformance.tests
     /// <summary>
     /// Structural properties of the frozen token format that hold for ALL
     /// inputs, beyond the pinned example values of the vector files.
-    /// The TypeScript harness asserts the same properties against TOTP.ts.
+    /// The TypeScript, Rust and Python harnesses assert the same properties.
     /// </summary>
     [TestFixture]
     public class FormatPropertyTests
@@ -249,6 +249,83 @@ namespace cloud.charging.open.TOTP.Conformance.tests
                         Assert.That(within,    Has.Length.EqualTo(12).And.Not.EqualTo(plain), $"{name} is part of the secret within");
                     }
 
+                }
+            });
+
+        }
+
+        #endregion
+
+        #region AlphabetAndLoginWhitespace_IsTheListOfTheSpecification
+
+        /// <summary>
+        /// Every BMP separator, control and format character obeys the exact
+        /// specification whitespace rules for alphabets and Authorization: TOTP logins.
+        /// </summary>
+        [Test]
+        public void AlphabetAndLoginWhitespace_IsTheListOfTheSpecification()
+        {
+
+            const String whitespace  = "\t\n\v\f\r \u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u2028\u2029\u202F\u205F\u3000";
+            const String rejected    = "\u0085\uFEFF";
+            const String baseAlpha   = "0123456789";
+            const String baseLogin   = "station-01";
+            const String sampleTotp  = "CN63y502maVh";
+
+            var plainAlphaToken = TOTPGenerator.GenerateTOTPs(sharedSecret, null, null, baseAlpha, timestamp).Current;
+            var plainAuthHeader = TOTPAuthorization.Format(baseLogin, sampleTotp);
+
+            var characters = Enumerable.Range(0, 0x10000)
+                                       .Select(codeUnit => (Char) codeUnit)
+                                       .Where(character => Char.GetUnicodeCategory(character)
+                                                               is UnicodeCategory.SpaceSeparator
+                                                               or UnicodeCategory.LineSeparator
+                                                               or UnicodeCategory.ParagraphSeparator
+                                                               or UnicodeCategory.Control
+                                                               or UnicodeCategory.Format)
+                                       .ToArray();
+
+            Assert.Multiple(() => {
+                foreach (var character in characters)
+                {
+                    var name = $"U+{(Int32) character:X4}";
+
+                    if (whitespace.Contains(character))
+                    {
+                        Assert.That(TOTPGenerator.GenerateTOTPs(sharedSecret, null, null, character + baseAlpha, timestamp).Current,
+                                    Is.EqualTo(plainAlphaToken), $"alphabet leading {name}");
+                        Assert.That(TOTPGenerator.GenerateTOTPs(sharedSecret, null, null, baseAlpha + character, timestamp).Current,
+                                    Is.EqualTo(plainAlphaToken), $"alphabet trailing {name}");
+                        Assert.Throws<ArgumentException>(
+                            () => TOTPGenerator.GenerateTOTPs(sharedSecret, null, null, "0123" + character + "456789", timestamp),
+                            $"alphabet inner {name}");
+
+                        Assert.That(TOTPAuthorization.Format(character + baseLogin, sampleTotp),
+                                    Is.EqualTo(plainAuthHeader), $"login leading {name}");
+                        Assert.That(TOTPAuthorization.Format(baseLogin + character, sampleTotp),
+                                    Is.EqualTo(plainAuthHeader), $"login trailing {name}");
+                    }
+                    else if (rejected.Contains(character))
+                    {
+                        Assert.Throws<ArgumentException>(
+                            () => TOTPGenerator.GenerateTOTPs(sharedSecret, null, null, character + baseAlpha, timestamp),
+                            $"alphabet leading rejected {name}");
+                        Assert.Throws<ArgumentException>(
+                            () => TOTPGenerator.GenerateTOTPs(sharedSecret, null, null, baseAlpha + character, timestamp),
+                            $"alphabet trailing rejected {name}");
+
+                        Assert.That(TOTPAuthorization.TryFormat(character + baseLogin, sampleTotp, out _), Is.False, $"login leading rejected {name}");
+                        Assert.That(TOTPAuthorization.TryFormat(baseLogin + character, sampleTotp, out _), Is.False, $"login trailing rejected {name}");
+                        Assert.That(TOTPAuthorization.TryFormat("stat" + character + "ion", sampleTotp, out _), Is.False, $"login inner rejected {name}");
+                    }
+                    else
+                    {
+                        Assert.DoesNotThrow(
+                            () => TOTPGenerator.GenerateTOTPs(sharedSecret, null, null, character + baseAlpha, timestamp),
+                            $"alphabet leading non-ws {name}");
+                        Assert.That(TOTPAuthorization.Format(character + baseLogin, sampleTotp),
+                                    Is.Not.EqualTo(plainAuthHeader), $"login leading non-ws {name}");
+                    }
                 }
             });
 

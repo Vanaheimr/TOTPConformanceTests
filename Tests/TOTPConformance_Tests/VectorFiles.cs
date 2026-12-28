@@ -47,6 +47,7 @@ namespace cloud.charging.open.TOTP.Conformance.tests
         public static readonly IReadOnlySet<String> Capabilities = new HashSet<String> {
             "tlsChannelBinding",
             "httpAuthentication",
+            "httpTotpHeader",
             "httpVerification"
         };
 
@@ -56,6 +57,8 @@ namespace cloud.charging.open.TOTP.Conformance.tests
         public static InvalidInputFile      InvalidInputs  { get; } = Load<InvalidInputFile>   ("totp-invalid-inputs.json");
 
         public static HttpAuthVectorFile    HttpAuth       { get; } = Load<HttpAuthVectorFile> ("totp-http-auth-vectors.json");
+
+        public static HttpHeaderVectorFile  HttpHeader     { get; } = Load<HttpHeaderVectorFile>("totp-http-header-vectors.json");
 
         public static VerificationFile      Verification   { get; } = Load<VerificationFile>   ("totp-http-verification-vectors.json");
 
@@ -130,6 +133,56 @@ namespace cloud.charging.open.TOTP.Conformance.tests
         public List<HttpAuthVector>         Vectors         { get; set; } = [];
         public List<HttpAuthParseVector>    ParseVectors    { get; set; } = [];
         public List<InvalidHeaderVector>    InvalidHeaders  { get; set; } = [];
+        public List<InvalidAuthInputVector> InvalidInputs   { get; set; } = [];
+    }
+
+    public sealed class InvalidAuthInputVector
+    {
+        public String          Id           { get; set; } = "";
+        public String          Description  { get; set; } = "";
+        public HttpAuthTriple  Input        { get; set; } = new();
+        public override String ToString() => Id;
+    }
+
+    public sealed class HttpHeaderVectorFile
+    {
+        public List<String>                     Requires        { get; set; } = [];
+        public List<HttpHeaderVector>           Vectors         { get; set; } = [];
+        public List<HttpHeaderParseVector>      ParseVectors    { get; set; } = [];
+        public List<InvalidHeaderVector>        InvalidHeaders  { get; set; } = [];
+        public List<InvalidHeaderInputVector>   InvalidInputs   { get; set; } = [];
+    }
+
+    public sealed class HttpHeaderPair
+    {
+        public Int32   Type   { get; set; }
+        public String  Value  { get; set; } = "";
+    }
+
+    public sealed class HttpHeaderVector
+    {
+        public String            Id           { get; set; } = "";
+        public String            Description  { get; set; } = "";
+        public HttpHeaderPair    Input        { get; set; } = new();
+        public HttpAuthExpected  Expected     { get; set; } = new();
+        public override String ToString() => Id;
+    }
+
+    public sealed class HttpHeaderParseVector
+    {
+        public String          Id           { get; set; } = "";
+        public String          Description  { get; set; } = "";
+        public String          Header       { get; set; } = "";
+        public HttpHeaderPair  Expected     { get; set; } = new();
+        public override String ToString() => Id;
+    }
+
+    public sealed class InvalidHeaderInputVector
+    {
+        public String          Id           { get; set; } = "";
+        public String          Description  { get; set; } = "";
+        public HttpHeaderPair  Input        { get; set; } = new();
+        public override String ToString() => Id;
     }
 
     public sealed class HttpAuthVector
@@ -194,10 +247,11 @@ namespace cloud.charging.open.TOTP.Conformance.tests
 
     public sealed class VerificationVector
     {
-        public String                Id             { get; set; } = "";
-        public String                Description    { get; set; } = "";
-        public String?               Authorization  { get; set; }
-        public VerificationExpected  Expected       { get; set; } = new();
+        public String                Id                      { get; set; } = "";
+        public String                Description             { get; set; } = "";
+        public String?               Authorization           { get; set; }
+        public String?               TlsExporterMaterialHex  { get; set; }
+        public VerificationExpected  Expected                { get; set; } = new();
         public override String ToString() => Id;
     }
 
