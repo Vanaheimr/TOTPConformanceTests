@@ -1,8 +1,8 @@
 # TOTPConformanceTests
 
 Conformance suite for the Open Charging Technology TOTP token format, holding four
-implementations to one set of canonical vectors: Hermod's `TOTPGenerator`
-(C#, `libs/Hermod`), TOTP.ts (TypeScript, `libs/TOTP.TS`), TOTP.rs (Rust,
+implementations to one set of canonical vectors: TOTP.NET + Hermod's `TOTPGenerator`
+(C#, `libs/TOTP.NET` & `libs/Hermod`), TOTP.ts (TypeScript, `libs/TOTP.TS`), TOTP.rs (Rust,
 `libs/TOTP.RS`) and TOTP.py (Python, `libs/TOTP.PY`).
 
 ## Orientation
@@ -29,8 +29,8 @@ implementations to one set of canonical vectors: Hermod's `TOTPGenerator`
   `.gitattributes` forces LF on the annex). The `--mirror` flags refresh the
   VENDORED COPIES (every file but the server verification vectors, which
   only this suite runs) inside the implementation submodules
-  (`libs/Hermod/HermodTests/TOTP/TestVectors/`, `libs/TOTP.TS/test/vectors/`,
-  `libs/TOTP.RS/tests/vectors/`, `libs/TOTP.PY/tests/vectors/`)
+  (`libs/TOTP.NET/TOTPTests/TestVectors/`, `libs/Hermod/HermodTests/TOTP/TestVectors/`,
+  `libs/TOTP.TS/test/vectors/`, `libs/TOTP.RS/tests/vectors/`, `libs/TOTP.PY/tests/vectors/`)
   — the implementations' own suites run against those, and
   `VendoredCopiesTests` fails when a copy drifts. After regenerating, commit
   in order: Whitepapers first, then the implementation repos, then bump the
@@ -69,9 +69,9 @@ in a separate step.
 
 Regenerating (after a generator change) additionally refreshes the vendored
 copies: append
-`--mirror libs/Hermod/HermodTests/TOTP/TestVectors --mirror libs/TOTP.TS/test/vectors --mirror libs/TOTP.RS/tests/vectors --mirror libs/TOTP.PY/tests/vectors`.
+`--mirror libs/TOTP.NET/TOTPTests/TestVectors --mirror libs/Hermod/HermodTests/TOTP/TestVectors --mirror libs/TOTP.TS/test/vectors --mirror libs/TOTP.RS/tests/vectors --mirror libs/TOTP.PY/tests/vectors`.
 
-Expected: C# 191 passed / 1 skipped (length-fractional, not representable in
+Expected: C# 194 passed / 1 skipped (length-fractional, not representable in
 the UInt32 API), TS 176 passed / 0 skipped, Rust 175 passed / 2 skipped
 (length-fractional and validity-negative, which a `u32` and a `Duration`
 cannot represent), Python 177 passed / 0 skipped. Skips are load-bearing, not noise. All four implement
@@ -85,10 +85,10 @@ tokens only.
 ## Ground rules
 
 - **Neither the implementations nor the specification are here.** `libs/`
-  holds submodules; changes to the TOTP code belong in the Hermod/TOTP.ts/TOTP.rs/TOTP.py
+  holds submodules; changes to the TOTP code belong in the TOTP.NET/Hermod/TOTP.ts/TOTP.rs/TOTP.py
   repositories, changes to spec or vectors in
   OpenChargingTechnology/Whitepapers. This repository holds the harnesses,
-  the deviation analysis and the OCPP comparison. TOTP.TS, TOTP.RS and TOTP.PY have an
+  the deviation analysis and the OCPP comparison. TOTP.NET, TOTP.TS, TOTP.RS and TOTP.PY have an
   `AGENTS.md` of their own: read it before changing code there.
 - New vectors: add to the generator with a fresh id (ids are stable, never
   reuse), regenerate, and make sure ALL harnesses run them (or mark

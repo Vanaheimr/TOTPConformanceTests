@@ -7,7 +7,7 @@ Conformance test suite for the **Open Charging Technology TOTP token format** �
 machine-to-machine Time-based One-Time Password format shared by four
 implementations:
 
- * **[Vanaheimr Hermod](https://github.com/Vanaheimr/Hermod)** (`TOTPGenerator`, C#/.NET)
+ * **[TOTP.NET](https://github.com/Vanaheimr/TOTP.NET)** (`org.GraphDefined.Vanaheimr.TOTP`, standalone C#/.NET core) + **[Vanaheimr Hermod](https://github.com/Vanaheimr/Hermod)** (`TOTPGenerator`, HTTP/WebSocket/SSH integration)
  * **[TOTP.TS](https://github.com/Vanaheimr/TOTP.TS)** (`@open-charging-cloud/totp`, TypeScript/Node)
  * **[TOTP.RS](https://github.com/Vanaheimr/TOTP.RS)** (`open-charging-cloud-totp`, Rust, a port of TOTP.TS)
  * **[TOTP.PY](https://github.com/Vanaheimr/TOTP.PY)** (`open-charging-cloud-totp`, Python, a pure-stdlib port of TOTP.TS/TOTP.RS)
@@ -38,14 +38,15 @@ authentication.
 | [`docs/spec-deviations.md`](docs/spec-deviations.md) | What the implementations deviate in, pinned by characterization tests so a fix cannot go unnoticed. The input validation gaps this suite found in Hermod are fixed; remaining: a theoretical year-9999 `EndTime` overflow. |
 | [`docs/ocpp-totp-comparison.md`](docs/ocpp-totp-comparison.md) | The format's origin story, held to account: OCPP 2.1 (use case C25) already uses this token format for dynamic QR-code payments — its "TOTP algorithm, version 1" is the sha256/Base62 profile of the spec. The document maps the OCPP text to spec and implementations and lists where the OCPP text should be modernized (shared-secret minimum, URL placeholder vocabulary, test vectors, ...). |
 | [`specs/`](specs/) | Verbatim extract of the TOTP-related sections of OCPP 2.1 Edition 2, Part 2 (use case C25, "TOTP algorithm, version 1", `WebPaymentsCtrlr`) — redistributed under the source document's CC BY-ND 4.0 license, © Open Charge Alliance. |
-| `libs/` | Git submodules: the three implementations under test and the foundations Hermod builds on. |
+| `libs/` | Git submodules: the implementations under test (`TOTP.NET`, `Hermod`, `TOTP.TS`, `TOTP.RS`, `TOTP.PY`), the specification, and the foundations Hermod builds on. |
 
 ## Submodules
 
 | Submodule | Purpose |
 |-----------|---------|
 | [`libs/specification`](https://github.com/OpenChargingTechnology/Whitepapers) | The specification and its normative test-vector annex (`TimeBasedOneTimePasswords/`) |
-| [`libs/Hermod`](https://github.com/Vanaheimr/Hermod) | Implementation under test #1: `TOTPGenerator` (C#) |
+| [`libs/TOTP.NET`](https://github.com/Vanaheimr/TOTP.NET) | Standalone C#/.NET core library (`org.GraphDefined.Vanaheimr.TOTP`), referenced by Hermod |
+| [`libs/Hermod`](https://github.com/Vanaheimr/Hermod) | Implementation under test #1: `TOTPGenerator` & HTTP/WebSocket server verification (C#, built on `TOTP.NET`) |
 | [`libs/TOTP.TS`](https://github.com/Vanaheimr/TOTP.TS) | Implementation under test #2: `@open-charging-cloud/totp` (TypeScript) |
 | [`libs/TOTP.RS`](https://github.com/Vanaheimr/TOTP.RS) | Implementation under test #3: `open-charging-cloud-totp` (Rust) |
 | [`libs/TOTP.PY`](https://github.com/Vanaheimr/TOTP.PY) | Implementation under test #4: `open-charging-cloud-totp` (Python) |
@@ -102,7 +103,7 @@ Regenerating after a vector change additionally refreshes the vendored
 copies inside the implementation submodules:
 
 ```bash
-python libs/specification/TimeBasedOneTimePasswords/tools/generate-test-vectors.py --mirror libs/Hermod/HermodTests/TOTP/TestVectors --mirror libs/TOTP.TS/test/vectors --mirror libs/TOTP.RS/tests/vectors --mirror libs/TOTP.PY/tests/vectors
+python libs/specification/TimeBasedOneTimePasswords/tools/generate-test-vectors.py --mirror libs/TOTP.NET/TOTPTests/TestVectors --mirror libs/Hermod/HermodTests/TOTP/TestVectors --mirror libs/TOTP.TS/test/vectors --mirror libs/TOTP.RS/tests/vectors --mirror libs/TOTP.PY/tests/vectors
 ```
 
 (then commit the repositories in order: specification, implementations, the

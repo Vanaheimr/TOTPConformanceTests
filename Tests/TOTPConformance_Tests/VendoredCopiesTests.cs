@@ -36,6 +36,7 @@ namespace cloud.charging.open.TOTP.Conformance.tests
     /// it guards the upstream branches. Fix drift by regenerating:
     ///
     /// python libs/specification/TimeBasedOneTimePasswords/tools/generate-test-vectors.py
+    ///     --mirror libs/TOTP.NET/TOTPTests/TestVectors
     ///     --mirror libs/Hermod/HermodTests/TOTP/TestVectors
     ///     --mirror libs/TOTP.TS/test/vectors
     ///     --mirror libs/TOTP.RS/tests/vectors
@@ -57,10 +58,11 @@ namespace cloud.charging.open.TOTP.Conformance.tests
         ];
 
         private static readonly (String Name, String RelativePath)[] vendors = [
-            ("hermod",   Path.Combine("libs", "Hermod",  "HermodTests", "TOTP", "TestVectors")),
-            ("totp.ts",  Path.Combine("libs", "TOTP.TS", "test",        "vectors")),
-            ("totp.rs",  Path.Combine("libs", "TOTP.RS", "tests",       "vectors")),
-            ("totp.py",  Path.Combine("libs", "TOTP.PY", "tests",       "vectors"))
+            ("totp.net", Path.Combine("libs", "TOTP.NET", "TOTPTests",   "TestVectors")),
+            ("hermod",   Path.Combine("libs", "Hermod",   "HermodTests", "TOTP", "TestVectors")),
+            ("totp.ts",  Path.Combine("libs", "TOTP.TS",  "test",        "vectors")),
+            ("totp.rs",  Path.Combine("libs", "TOTP.RS",  "tests",       "vectors")),
+            ("totp.py",  Path.Combine("libs", "TOTP.PY",  "tests",       "vectors"))
         ];
 
 
