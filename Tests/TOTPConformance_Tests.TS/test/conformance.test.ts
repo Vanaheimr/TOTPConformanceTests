@@ -20,6 +20,9 @@ import { describe, expect, it } from "vitest";
 import { formatTOTPAuthorization,
          generateTOTPs,
          parseTOTPAuthorization,
+         verifyTOTP,
+         type GenerateTOTPOptions,
+         type TOTPCredentials,
          type TOTPHashAlgorithm } from "../../../libs/TOTP.TS/src/index";
 
 import {
@@ -32,7 +35,8 @@ import {
     invalidInputVectors,
     verificationFile,
     verificationFileRequires,
-    type VectorInput
+    type VectorInput,
+    type VerificationVector
 } from "./vectors";
 
 
@@ -42,8 +46,8 @@ function bytesOfHex(hex: string | undefined): Uint8Array | null {
                : Uint8Array.from(hex.match(/../g) ?? [], byte => parseInt(byte, 16));
 }
 
-function run(input: VectorInput) {
-    return generateTOTPs({
+function optionsOf(input: VectorInput): GenerateTOTPOptions {
+    return {
         sharedSecret:         input.sharedSecret,
         validityTime:         input.validityTimeSeconds ?? null,
         totpLength:           input.totpLength          ?? null,
@@ -51,7 +55,11 @@ function run(input: VectorInput) {
         timestamp:            input.unixTimestampMillis,
         hashAlgorithm:       (input.hashAlgorithm       ?? null) as TOTPHashAlgorithm | null,
         tlsExporterMaterial:  bytesOfHex(input.tlsExporterMaterialHex)
-    });
+    };
+}
+
+function run(input: VectorInput) {
+    return generateTOTPs(optionsOf(input));
 }
 
 
@@ -106,25 +114,50 @@ describe.skipIf(httpAuthFileRequires.some(capability => !CAPABILITIES.has(capabi
 });
 
 
-// The server verification vectors need a verifier, and TOTP.ts is none:
-// it builds and parses credentials, the server holding the login's
-// configuration verifies them. Every vector is skipped by name - visible,
-// never silent - and claiming the capability without writing a runner
-// here fails.
-describe("HTTP verification vectors", () => {
+// What a server makes of TOTP.ts: it parses the header, looks up the login and
+// has verifyTOTP() decide. The mapping and the answers are the server's part
+// and stand here, the parsing and the verification are the library's.
+function answer(authorization: string | null): VerificationVector["expected"] {
 
-    const missing = verificationFileRequires.filter(capability => !CAPABILITIES.has(capability));
+    if (authorization === null)
+        return { outcome: "rejected" };
+
+    let credentials: TOTPCredentials;
+
+    try {
+        credentials = parseTOTPAuthorization(authorization);
+    } catch {
+        return { outcome: "malformed" };
+    }
+
+    const { login, totp }                  = credentials;
+    const { logins, unixTimestampMillis }  = verificationFile.verifier;
+    const configuration                    = Object.hasOwn(logins, login) ? logins[login] : undefined;
+
+    // There is no TLS here and so no exporter material: a login configured for
+    // channel binding must be let in with no token at all.
+    const verified = configuration !== undefined &&
+                     verifyTOTP(totp, {
+                         ...optionsOf({ ...configuration, unixTimestampMillis }),
+                         tlsChannelBinding: configuration.tlsChannelBinding ?? false
+                     });
+
+    return verified
+               ? { outcome: "accepted", login }
+               : { outcome: "rejected" };
+
+}
+
+describe.skipIf(verificationFileRequires.some(capability => !CAPABILITIES.has(capability)))("HTTP verification vectors", () => {
 
     it("are loaded", () => {
         expect(verificationFile.vectors.length).toBeGreaterThanOrEqual(20);
     });
 
-    it("are skipped only for a capability this harness lacks", () => {
-        expect(missing).not.toEqual([]);
-    });
-
     for (const vector of verificationFile.vectors)
-        it.skip(`${vector.id} (requires: ${missing.join(", ")})`, () => {});
+        it(`verify: ${vector.id}`, () => {
+            expect(answer(vector.authorization)).toEqual(vector.expected);
+        });
 
 });
 

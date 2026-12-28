@@ -89,11 +89,15 @@ rejected wherever they stand (`secret-*-byte-order-mark`,
 ## Differences that are NOT deviations
 
  * **Optional capabilities** — TLS v1.3 channel binding (spec section 6) and
-   the `Authorization: TOTP` scheme of the HTTP authentication binding — are
-   implemented by Hermod, TOTP.ts and TOTP.rs, so all harnesses run all their
-   vectors. Server-side verification (`httpVerification`) is Hermod's alone:
-   TOTP.ts and TOTP.rs are client libraries, and their harnesses skip those
-   vectors — by design, not as a deviation.
+   the `Authorization: TOTP` scheme of the HTTP authentication binding with
+   its server-side verification — are implemented by Hermod, TOTP.ts and
+   TOTP.rs, so all harnesses run all their vectors. Hermod is a server and
+   answers the verification vectors as one. TOTP.ts and TOTP.rs are libraries:
+   they parse the header and verify the token (`verifyTOTP()`,
+   `verify_totp_at()`), and the login lookup is up to their caller, here the
+   harness. So is, for TOTP.rs, to refuse a login configured for channel
+   binding on a connection without exporter material; TOTP.ts does that itself
+   when told `tlsChannelBinding`.
  * **Malformed credentials answered with 401**: Hermod's WebSocket server
    does not tell a malformed `Authorization` header from a failed one —
    HTTP binding section 8 allows that (MAY), and the verification vectors'

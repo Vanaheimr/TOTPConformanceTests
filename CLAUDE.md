@@ -71,14 +71,15 @@ copies: append
 `--mirror libs/Hermod/HermodTests/TOTP/TestVectors --mirror libs/TOTP.TS/test/vectors --mirror libs/TOTP.RS/tests/vectors`.
 
 Expected: C# 160 passed / 1 skipped (length-fractional, not representable in
-the UInt32 API), TS 122 passed / 25 skipped (the server verification vectors:
-`httpVerification` is Hermod-only, TOTP.ts is a client library; it does
-implement `tlsChannelBinding` and `httpAuthentication`), Rust 121 passed / 27
-skipped (the same 25, plus length-fractional and validity-negative, which a
-`u32` and a `Duration` cannot represent). Skips are
-load-bearing, not noise. The verification vectors run against a live Hermod
+the UInt32 API), TS 146 passed / 0 skipped, Rust 145 passed / 2 skipped
+(length-fractional and validity-negative, which a `u32` and a `Duration`
+cannot represent). Skips are load-bearing, not noise. All three implement
+every capability. In C# the verification vectors run against a live Hermod
 WebSocketServer whose clock is moved with Styx's `Timestamp` time travel —
-that fixture is `NonParallelizable` and must stay so.
+that fixture is `NonParallelizable` and must stay so. In TS and Rust the
+harness looks up the login and `verifyTOTP()` / `verify_totp_at()` decides;
+`verify_totp_at()` knows no "bound tokens only" switch, so the Rust harness
+itself refuses logins configured for channel binding.
 
 ## Ground rules
 

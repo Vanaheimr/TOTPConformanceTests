@@ -2,16 +2,18 @@
 //! libs/specification submodule. The counterpart to the C# and the TypeScript
 //! harness, with one trial per vector.
 
+use std::collections::HashMap;
 use std::fmt::Debug;
 use std::fs;
 use std::path::Path;
 use std::process::ExitCode;
+use std::sync::Arc;
 use std::time::Duration;
 
 use libtest_mimic::{Arguments, Failed, Trial};
 use open_charging_cloud_totp::{
-    format_totp_authorization, generate_totps_at, parse_totp_authorization, HashAlgorithm,
-    TotpError, TotpOptions, Totps,
+    format_totp_authorization, generate_totps_at, parse_totp_authorization, verify_totp_at,
+    HashAlgorithm, TotpError, TotpOptions, Totps,
 };
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
@@ -20,9 +22,12 @@ use serde::Deserialize;
 /// within the vector files ("knownDeviations"/"notApplicable").
 const IMPLEMENTATION_NAME: &str = "totp.rs";
 
-/// The optional capabilities TOTP.rs provides. Not "httpVerification": like
-/// TOTP.ts it verifies nothing itself, servers do.
-const CAPABILITIES: [&str; 2] = ["tlsChannelBinding", "httpAuthentication"];
+/// The optional capabilities TOTP.rs provides.
+const CAPABILITIES: [&str; 3] = [
+    "tlsChannelBinding",
+    "httpAuthentication",
+    "httpVerification",
+];
 
 /// Every capability name that exists in the vector format at all. A vector
 /// requiring anything outside this list means the vector file is newer than
@@ -124,10 +129,46 @@ struct HttpAuthFile {
     invalid_headers: Vec<InvalidHeader>,
 }
 
-/// Only what a harness needs that runs none of them.
+/// A login's TOTP configuration; the clock is the verifier's.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct LoginConfiguration {
+    shared_secret: String,
+    validity_time_seconds: Option<u64>,
+    totp_length: Option<u32>,
+    alphabet: Option<String>,
+    hash_algorithm: Option<String>,
+    #[serde(default)]
+    tls_channel_binding: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Verifier {
+    unix_timestamp_millis: i64,
+    logins: HashMap<String, LoginConfiguration>,
+}
+
+/// "accepted" with the login, "rejected" or "malformed".
+#[derive(Debug, Deserialize, PartialEq)]
+struct Answer {
+    outcome: String,
+    login: Option<String>,
+}
+
 #[derive(Deserialize)]
 struct VerificationVector {
     id: String,
+    authorization: Option<String>,
+    expected: Answer,
+}
+
+#[derive(Deserialize)]
+struct VerificationFile {
+    #[serde(default)]
+    requires: Vec<String>,
+    verifier: Verifier,
+    vectors: Vec<VerificationVector>,
 }
 
 fn load<T: DeserializeOwned>(file_name: &str) -> T {
@@ -326,27 +367,78 @@ fn http_authentication_vectors(trials: &mut Vec<Trial>) -> Vec<String> {
     file.requires
 }
 
-/// Server-side verification is not what a client library does. Every vector is
-/// skipped by name: visible, never silent.
+/// What a server makes of TOTP.rs: it parses the header, looks up the login and
+/// has `verify_totp_at` decide. The mapping and the answers are the server's
+/// part and stand here, the parsing and the verification are the library's.
+fn answer(verifier: &Verifier, authorization: Option<&str>) -> Result<Answer, Failed> {
+    let answer = |outcome: &str, login| Answer {
+        outcome: outcome.to_owned(),
+        login,
+    };
+
+    let Some(authorization) = authorization else {
+        return Ok(answer("rejected", None));
+    };
+    let Ok(credentials) = parse_totp_authorization(authorization) else {
+        return Ok(answer("malformed", None));
+    };
+    let Some(configuration) = verifier.logins.get(&credentials.login) else {
+        return Ok(answer("rejected", None));
+    };
+
+    // There is no TLS here and so no exporter material. A login configured for
+    // channel binding is let in with no token at all, which TOTP.rs leaves to
+    // its caller.
+    if configuration.tls_channel_binding {
+        return Ok(answer("rejected", None));
+    }
+
+    let mut options = TotpOptions::new(&configuration.shared_secret);
+    if let Some(seconds) = configuration.validity_time_seconds {
+        options = options.validity_time(Duration::from_secs(seconds));
+    }
+    if let Some(length) = configuration.totp_length {
+        options = options.totp_length(length);
+    }
+    if let Some(alphabet) = &configuration.alphabet {
+        options = options.alphabet(alphabet);
+    }
+    if let Some(name) = &configuration.hash_algorithm {
+        options = options.hash_algorithm(name.parse()?);
+    }
+
+    let verified = verify_totp_at(&credentials.totp, &options, verifier.unix_timestamp_millis)?;
+
+    Ok(if verified {
+        answer("accepted", Some(credentials.login))
+    } else {
+        answer("rejected", None)
+    })
+}
+
 fn http_verification_vectors(trials: &mut Vec<Trial>) -> Vec<String> {
-    let file: VectorFile<VerificationVector> = load("totp-http-verification-vectors.json");
+    let file: VerificationFile = load("totp-http-verification-vectors.json");
     let missing = missing(&file.requires).join(", ");
+    let verifier = Arc::new(file.verifier);
     let count = file.vectors.len();
-    let lacking = missing.clone();
 
     trials.push(Trial::test("http verification: are loaded", move || {
         check("at least 20", count >= 20, true)
     }));
-    trials.push(Trial::test(
-        "http verification: are skipped only for a capability this harness lacks",
-        move || check("missing", lacking.as_str(), "httpVerification"),
-    ));
 
     for vector in file.vectors {
-        trials.push(skipped(format!(
-            "http verification: {} (requires: {missing})",
-            vector.id
-        )));
+        let name = format!("http verification: {}", vector.id);
+
+        if !missing.is_empty() {
+            trials.push(skipped(format!("{name} (requires: {missing})")));
+            continue;
+        }
+
+        let verifier = Arc::clone(&verifier);
+        trials.push(Trial::test(name, move || {
+            let actual = answer(&verifier, vector.authorization.as_deref())?;
+            check("answer", actual, vector.expected)
+        }));
     }
 
     file.requires

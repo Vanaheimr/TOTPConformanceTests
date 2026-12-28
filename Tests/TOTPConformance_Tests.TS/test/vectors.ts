@@ -25,13 +25,14 @@ export const IMPLEMENTATION_NAME = "totp.ts";
 
 /**
  * The optional capabilities TOTP.ts provides ("requires" lists of vectors):
- * TLS v1.3 channel binding (the tlsExporterMaterial option) and the
- * "Authorization: TOTP" scheme (formatTOTPAuthorization/parseTOTPAuthorization).
- * Not "httpVerification": TOTP.ts verifies nothing itself, servers do.
+ * TLS v1.3 channel binding (the tlsExporterMaterial option), the
+ * "Authorization: TOTP" scheme (formatTOTPAuthorization/parseTOTPAuthorization)
+ * and what a server needs to verify it (verifyTOTP).
  */
 export const CAPABILITIES: ReadonlySet<string> = new Set([
     "tlsChannelBinding",
-    "httpAuthentication"
+    "httpAuthentication",
+    "httpVerification"
 ]);
 
 /**
@@ -111,13 +112,16 @@ export interface VerificationVector {
     expected:       { outcome: "accepted" | "rejected" | "malformed"; login?: string };
 }
 
+/** A login's TOTP configuration; the clock is the verifier's. */
+export type LoginConfiguration = Omit<VectorInput, "unixTimestampMillis"> & { tlsChannelBinding?: boolean };
+
 interface VerificationFile {
     specification:  string;
     description:    string;
     requires?:      string[];
     verifier: {
         unixTimestampMillis:  number;
-        logins:               Record<string, VectorInput>;
+        logins:               Record<string, LoginConfiguration>;
     };
     vectors:        VerificationVector[];
 }
