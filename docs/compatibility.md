@@ -33,6 +33,6 @@ WS-01 passed on the live Hermod server.
 ## Installed artifacts
 
 - org.GraphDefined.Vanaheimr.TOTP.0.1.0.nupkg passed (TOTP.NET standalone)
-- open-charging-cloud-totp-0.6.0.tgz passed (canonical harness)
-- open-charging-cloud-totp-0.1.0.crate passed (canonical harness)
-- open_charging_cloud_totp-0.1.0-py3-none-any.whl passed (canonical harness)
+- vanaheimr-totp-0.6.0.tgz passed (canonical harness)
+- vanaheimr-totp-0.1.0.crate passed (canonical harness)
+- vanaheimr_totp-0.1.0-py3-none-any.whl passed (canonical harness)

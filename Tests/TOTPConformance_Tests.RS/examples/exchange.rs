@@ -1,4 +1,4 @@
-use open_charging_cloud_totp::{
+use vanaheimr_totp::{
     generate_totps_at, process_url_template, verify_totp_at, TotpConfig, UrlTemplateParams,
 };
 use serde_json::{json, Value};

@@ -9,8 +9,8 @@ implementations:
 
  * **[TOTP.NET](https://github.com/Vanaheimr/TOTP.NET)** (`org.GraphDefined.Vanaheimr.TOTP`, standalone C#/.NET core) + **[Vanaheimr Hermod](https://github.com/Vanaheimr/Hermod)** (`TOTPGenerator`, HTTP/WebSocket/SSH integration)
  * **[TOTP.TS](https://github.com/Vanaheimr/TOTP.TS)** (`@vanaheimr/totp`, TypeScript/Node)
- * **[TOTP.RS](https://github.com/Vanaheimr/TOTP.RS)** (`open-charging-cloud-totp`, Rust, a port of TOTP.TS)
- * **[TOTP.PY](https://github.com/Vanaheimr/TOTP.PY)** (`open-charging-cloud-totp`, Python, a pure-stdlib port of TOTP.TS/TOTP.RS)
+ * **[TOTP.RS](https://github.com/Vanaheimr/TOTP.RS)** (`vanaheimr-totp`, Rust, a port of TOTP.TS)
+ * **[TOTP.PY](https://github.com/Vanaheimr/TOTP.PY)** (`vanaheimr-totp`, Python, a pure-stdlib port of TOTP.TS/TOTP.RS)
  * **[TOTP.GO](https://github.com/Vanaheimr/TOTP.GO)** (`github.com/Vanaheimr/TOTP.GO`, Go 1.24+, pure-stdlib port with zero external dependencies)
 
 All derive **byte-identical tokens** for the same shared secret, time slot,
@@ -62,8 +62,8 @@ Run the combined suite after installing the dependencies in the review guide.
 | [`libs/TOTP.NET`](https://github.com/Vanaheimr/TOTP.NET) | Standalone C#/.NET core library (`org.GraphDefined.Vanaheimr.TOTP`), referenced by Hermod |
 | [`libs/Hermod`](https://github.com/Vanaheimr/Hermod) | Implementation under test #1: `TOTPGenerator` & HTTP/WebSocket server verification (C#, built on `TOTP.NET`) |
 | [`libs/TOTP.TS`](https://github.com/Vanaheimr/TOTP.TS) | Implementation under test #2: `@vanaheimr/totp` (TypeScript) |
-| [`libs/TOTP.RS`](https://github.com/Vanaheimr/TOTP.RS) | Implementation under test #3: `open-charging-cloud-totp` (Rust) |
-| [`libs/TOTP.PY`](https://github.com/Vanaheimr/TOTP.PY) | Implementation under test #4: `open-charging-cloud-totp` (Python) |
+| [`libs/TOTP.RS`](https://github.com/Vanaheimr/TOTP.RS) | Implementation under test #3: `vanaheimr-totp` (Rust) |
+| [`libs/TOTP.PY`](https://github.com/Vanaheimr/TOTP.PY) | Implementation under test #4: `vanaheimr-totp` (Python) |
 | [`libs/TOTP.GO`](https://github.com/Vanaheimr/TOTP.GO) | Implementation under test #5: `github.com/Vanaheimr/TOTP.GO` (Go) |
 | [`libs/Styx`](https://github.com/Vanaheimr/Styx) | Foundation of Hermod |
 | [`libs/MetrologicalCBOR.NET`](https://github.com/Vanaheimr/MetrologicalCBOR.NET) | Foundation of Styx, which references it as a sibling directory and does not build without it |

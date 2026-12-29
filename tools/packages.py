@@ -98,7 +98,7 @@ def wheel(work, version):
             "download",
             "--only-binary=:all:",
             "--no-deps",
-            f"open-charging-cloud-totp=={version}",
+            f"vanaheimr-totp=={version}",
             cwd=work,
         )
     else:
@@ -150,11 +150,11 @@ def crate(work, version):
 
         lock = tomllib.loads((d / "Cargo.lock").read_text())
         (item,) = [
-            p for p in lock["package"] if p["name"] == "open-charging-cloud-totp"
+            p for p in lock["package"] if p["name"] == "vanaheimr-totp"
         ]
-        package = work / f"open-charging-cloud-totp-{version}.crate"
+        package = work / f"vanaheimr-totp-{version}.crate"
         with urlopen(
-            f"https://static.crates.io/crates/open-charging-cloud-totp/{package.name}",
+            f"https://static.crates.io/crates/vanaheimr-totp/{package.name}",
             timeout=60,
         ) as f:
             package.write_bytes(f.read())

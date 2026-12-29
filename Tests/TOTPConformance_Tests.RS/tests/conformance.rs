@@ -11,7 +11,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use libtest_mimic::{Arguments, Failed, Trial};
-use open_charging_cloud_totp::{
+use vanaheimr_totp::{
     format_totp_authorization, format_totp_header, generate_totps_at, parse_totp_authorization,
     parse_totp_header, tls_exporter_material_of, verify_totp_at, HashAlgorithm, TotpError,
     TotpHeaderType, TotpOptions, Totps, TLS_EXPORTER_LABEL,

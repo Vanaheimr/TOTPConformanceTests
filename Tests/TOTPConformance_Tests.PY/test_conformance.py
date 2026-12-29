@@ -28,7 +28,7 @@ TOTP_PY_SRC = REPO_ROOT / "libs" / "TOTP.PY" / "src"
 if str(TOTP_PY_SRC) not in sys.path:
     sys.path.insert(0, str(TOTP_PY_SRC))
 
-from open_charging_cloud_totp import (  # noqa: E402
+from vanaheimr_totp import (  # noqa: E402
     DEFAULT_ALPHABET,
     DEFAULT_HASH_ALGORITHM,
     DEFAULT_TOTP_LENGTH,

@@ -1,5 +1,5 @@
 {
-  "name": "@open-charging-cloud/totp-conformance-tests",
+  "name": "@vanaheimr/totp-conformance-tests",
   "version": "1.0.0",
   "description": "Runs TOTP.ts against the canonical TOTP conformance test vectors.",
   "private": true,
