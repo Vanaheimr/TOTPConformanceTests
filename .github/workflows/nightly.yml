@@ -246,9 +246,48 @@ jobs:
       - name: Test
         run: python -m unittest discover -s Tests/TOTPConformance_Tests.PY -v
 
+  go-upstream:
+    name: "Go vs upstream HEADs (${{ matrix.os }})"
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+
+      - name: Advance submodules to upstream HEADs
+        shell: bash
+        run: |
+          git submodule update --remote --recursive
+          {
+            echo '## Upstream HEADs under test'
+            echo
+            echo '```'
+            git submodule status
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Setup Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.24'
+
+      - name: Test TOTP.GO standalone
+        working-directory: libs/TOTP.GO
+        run: go vet ./... && go test -race -v ./...
+
+      - name: Test
+        working-directory: Tests/TOTPConformance_Tests.GO
+        run: go vet ./... && go test -race -v ./...
+
   report:
     name: Carry a red night into an issue
-    needs: [ vectors-upstream, csharp-upstream, typescript-upstream, rust-upstream, python-upstream ]
+    needs: [ vectors-upstream, csharp-upstream, typescript-upstream, rust-upstream, python-upstream, go-upstream ]
     # Not after a run somebody cancelled, and only for master: a red night on a branch
     # under test is the business of whoever started it.
     if: ${{ !cancelled() && github.ref == 'refs/heads/master' }}
@@ -282,7 +321,7 @@ jobs:
           GH_REPO:   ${{ github.repository }}
           RUN_ID:    ${{ github.run_id }}
           RUN_URL:   ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          GREEN:     ${{ needs.vectors-upstream.result == 'success' && needs.csharp-upstream.result == 'success' && needs.typescript-upstream.result == 'success' && needs.rust-upstream.result == 'success' && needs.python-upstream.result == 'success' }}
+          GREEN:     ${{ needs.vectors-upstream.result == 'success' && needs.csharp-upstream.result == 'success' && needs.typescript-upstream.result == 'success' && needs.rust-upstream.result == 'success' && needs.python-upstream.result == 'success' && needs.go-upstream.result == 'success' }}
         run: |
           set -euo pipefail
 

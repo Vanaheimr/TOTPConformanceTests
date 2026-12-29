@@ -23,3 +23,7 @@ specs_localOnly/
 # OS
 .DS_Store
 Thumbs.db
+
+/artifacts/
+
+.venv/

@@ -16,7 +16,8 @@ historically performed. Deviations are
    regenerate (commit Whitepapers first, then the implementation repos, then
    the pins here), and delete the characterization test.
 
-TOTP.ts, TOTP.rs and [TOTP.py](https://github.com/Vanaheimr/TOTP.PY)
+TOTP.ts, TOTP.rs, [TOTP.py](https://github.com/Vanaheimr/TOTP.PY) and
+[TOTP.go](https://github.com/Vanaheimr/TOTP.GO)
 have no deviations: they implement every validation rule of specification
 section 5.
 
@@ -121,8 +122,8 @@ rejected wherever they stand (`secret-*-byte-order-mark`,
    `TOTPConfig` asks for binding (`TLSChannelBinding`) — what HTTP binding
    sections 5.3 and 6.2 require of such a verifier. Over HTTP/3 it takes
    the material from its own QUIC and verifies bound tokens. The
-   verification vectors run over plain TCP and hold the rejection, a
-   withdrawn `tlscb=false` changing nothing. A limit of the TLS library,
+   28 TCP verification cases cover this rejection. Six additional cases
+   call both verifiers directly with exporter material. A withdrawn `tlscb=false` changing nothing. A limit of the TLS library,
    not a deviation from the text.
  * **No `tlscb` in `Authorization: TOTP`**: Hermod `2c8a5d72` (2026-11-19)
    took the binding flag out of the header — whether a token is bound is
@@ -138,7 +139,7 @@ rejected wherever they stand (`secret-*-byte-order-mark`,
    inside the generator. Spec
    section 5 allows both.
  * **Fractional token length** (`length-fractional`) is unrepresentable in the
-   typed APIs of Hermod (`UInt32`) and TOTP.rs (`u32`), a **negative validity
+   typed APIs of Hermod (`UInt32`), TOTP.rs (`u32`) and TOTP.go (`int`), a **negative validity
    time** (`validity-negative`) in that of TOTP.rs (`Duration`) — rejections by
    construction, marked `notApplicable`, not deviations.
  * **`EndTime` return value**: TOTP.NET / Hermod additionally returns the window end

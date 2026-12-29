@@ -1,0 +1,903 @@
+{
+  "version": 1,
+  "files": {
+    "totp-test-vectors.json": {
+      "sha256": "f821bf6d24984222d3df3401d556a1cc44d66f9cfd0bd3d12b4d8619e4b8e34a",
+      "rule": "FMT-04",
+      "section": "Token format \u00a7\u00a73\u20134, 6",
+      "label": "Token triple and time metadata"
+    },
+    "totp-invalid-inputs.json": {
+      "sha256": "73c2da5b6fdb506259ed34d918f9a3dbf33f7d34f280b6178b8c5723282b4af8",
+      "rule": "FMT-05",
+      "section": "Token format \u00a75",
+      "label": "Input validation"
+    },
+    "totp-http-auth-vectors.json": {
+      "sha256": "42c8774b97cb0e8fc99115801631d1bfa5a3fcf1107da6ef936869e27a1197e6",
+      "rule": "HTTP-05",
+      "section": "HTTP \u00a75.1",
+      "label": "Authorization formatting and parsing"
+    },
+    "totp-http-header-vectors.json": {
+      "sha256": "0b62ad5882eb2362a3b18ec09c6ca1c4a47d8a345238a0991edc6d924115a527",
+      "rule": "HTTP-06",
+      "section": "HTTP \u00a76.1",
+      "label": "Standalone header"
+    },
+    "totp-http-verification-vectors.json": {
+      "sha256": "f5932d4fd04965a02a25b7a55f7ff1fcf93b997775f3f6ad6a005901a9105eab",
+      "rule": "HTTP-08",
+      "section": "HTTP \u00a7\u00a75.3, 6.2, 8",
+      "label": "Verification and login identity"
+    },
+    "totp-config-vectors.json": {
+      "sha256": "5ea8ff936d7a1b6b5cc4010c326272459b61066552196ce3d44d1c6fdfe5b542",
+      "rule": "CFG-B",
+      "section": "Token format Appendix B.1",
+      "label": "Configuration interchange"
+    },
+    "totp-url-template-vectors.json": {
+      "sha256": "a1bea54cff3958006f30bccf2671d5780a124687261c536d5bac0408a9123df4",
+      "rule": "URL-01",
+      "section": "Exchange profile v1",
+      "label": "Template substitution"
+    },
+    "totp-ocpp-v1-vectors.json": {
+      "sha256": "6fa45f183910314f20c871f16c7c269a5b5d1d3462809037e5eaedaf562cbdc4",
+      "rule": "C25-01",
+      "section": "OCPP 2.1 C25",
+      "label": "QR URL profile"
+    }
+  },
+  "cases": {
+    "totp-test-vectors.json/vectors/defaults-slot-boundary": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/defaults-mid-slot": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/length-23": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/alphabet-decimal": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/validity-60": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/sha384-defaults": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/sha512-defaults": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/sha3-256-defaults": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/sha3-384-defaults": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/sha3-512-defaults": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/epoch-previous-slot-wraps": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/length-64-sha256-ring-buffer": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/length-6-decimal": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/length-min-4": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/length-max-255": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/length-33-sha256": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/length-48-sha384": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/length-64-sha512": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/length-64-sha3-256-ring-buffer": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/length-48-sha3-384": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/length-64-sha3-512": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/alphabet-min-4": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/alphabet-hex": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/alphabet-base32": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/alphabet-base64url": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/validity-1": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/validity-5": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/validity-7": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/validity-86400": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/remaining-1-second": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/milliseconds-floor": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/milliseconds-floor-slot-edge": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/timestamp-y2038": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/timestamp-year-9999": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/secret-utf8": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/secret-nfd": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/secret-non-bmp": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/secret-64-chars": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/secret-surrounding-whitespace": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/alphabet-surrounding-whitespace": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/secret-surrounding-unicode-whitespace": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/alphabet-surrounding-unicode-whitespace": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/secret-surrounding-non-whitespace": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/ocpp-v1-length-8": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/ocpp-v1-min-profile": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/all-parameters-custom": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/tls-binding-sha256": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/tls-binding-sha384": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/tls-binding-sha512": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/tls-binding-sha3-256": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/tls-binding-sha3-512": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/tls-binding-short-material": {
+      "rule": "FMT-04"
+    },
+    "totp-test-vectors.json/vectors/tls-binding-empty-material": {
+      "rule": "FMT-04"
+    },
+    "totp-invalid-inputs.json/vectors/secret-empty": {
+      "rule": "FMT-05",
+      "error": "SECRET_EMPTY"
+    },
+    "totp-invalid-inputs.json/vectors/secret-whitespace-only": {
+      "rule": "FMT-05",
+      "error": "SECRET_EMPTY"
+    },
+    "totp-invalid-inputs.json/vectors/secret-too-short": {
+      "rule": "FMT-05",
+      "error": "SECRET_SHORT"
+    },
+    "totp-invalid-inputs.json/vectors/secret-inner-whitespace": {
+      "rule": "FMT-05",
+      "error": "SECRET_WHITESPACE"
+    },
+    "totp-invalid-inputs.json/vectors/secret-inner-no-break-space": {
+      "rule": "FMT-05",
+      "error": "SECRET_WHITESPACE"
+    },
+    "totp-invalid-inputs.json/vectors/secret-leading-byte-order-mark": {
+      "rule": "FMT-05",
+      "error": "SECRET_WHITESPACE"
+    },
+    "totp-invalid-inputs.json/vectors/secret-trailing-byte-order-mark": {
+      "rule": "FMT-05",
+      "error": "SECRET_WHITESPACE"
+    },
+    "totp-invalid-inputs.json/vectors/secret-inner-byte-order-mark": {
+      "rule": "FMT-05",
+      "error": "SECRET_WHITESPACE"
+    },
+    "totp-invalid-inputs.json/vectors/secret-byte-order-mark-only": {
+      "rule": "FMT-05",
+      "error": "SECRET_WHITESPACE"
+    },
+    "totp-invalid-inputs.json/vectors/secret-leading-next-line": {
+      "rule": "FMT-05",
+      "error": "SECRET_WHITESPACE"
+    },
+    "totp-invalid-inputs.json/vectors/secret-trailing-next-line": {
+      "rule": "FMT-05",
+      "error": "SECRET_WHITESPACE"
+    },
+    "totp-invalid-inputs.json/vectors/secret-inner-next-line": {
+      "rule": "FMT-05",
+      "error": "SECRET_WHITESPACE"
+    },
+    "totp-invalid-inputs.json/vectors/secret-byte-order-mark-behind-whitespace": {
+      "rule": "FMT-05",
+      "error": "SECRET_WHITESPACE"
+    },
+    "totp-invalid-inputs.json/vectors/length-3": {
+      "rule": "FMT-05",
+      "error": "LENGTH_RANGE"
+    },
+    "totp-invalid-inputs.json/vectors/length-256": {
+      "rule": "FMT-05",
+      "error": "LENGTH_RANGE"
+    },
+    "totp-invalid-inputs.json/vectors/length-fractional": {
+      "rule": "FMT-05",
+      "error": "LENGTH_RANGE",
+      "notApplicable": [
+        "hermod",
+        "totp.rs",
+        "totp.go"
+      ]
+    },
+    "totp-invalid-inputs.json/vectors/validity-zero": {
+      "rule": "FMT-05",
+      "error": "VALIDITY_SECONDS"
+    },
+    "totp-invalid-inputs.json/vectors/validity-negative": {
+      "rule": "FMT-05",
+      "error": "VALIDITY_SECONDS",
+      "notApplicable": [
+        "totp.rs"
+      ]
+    },
+    "totp-invalid-inputs.json/vectors/validity-fractional": {
+      "rule": "FMT-05",
+      "error": "VALIDITY_SECONDS"
+    },
+    "totp-invalid-inputs.json/vectors/timestamp-negative": {
+      "rule": "FMT-05",
+      "error": "TIMESTAMP_RANGE"
+    },
+    "totp-invalid-inputs.json/vectors/hash-sha1": {
+      "rule": "FMT-05",
+      "error": "HASH_UNKNOWN"
+    },
+    "totp-invalid-inputs.json/vectors/hash-md5": {
+      "rule": "FMT-05",
+      "error": "HASH_UNKNOWN"
+    },
+    "totp-invalid-inputs.json/vectors/alphabet-empty": {
+      "rule": "FMT-05",
+      "error": "ALPHABET_EMPTY"
+    },
+    "totp-invalid-inputs.json/vectors/alphabet-whitespace-only": {
+      "rule": "FMT-05",
+      "error": "ALPHABET_EMPTY"
+    },
+    "totp-invalid-inputs.json/vectors/alphabet-3-chars": {
+      "rule": "FMT-05",
+      "error": "ALPHABET_SHORT"
+    },
+    "totp-invalid-inputs.json/vectors/alphabet-duplicates": {
+      "rule": "FMT-05",
+      "error": "ALPHABET_DUPLICATE"
+    },
+    "totp-invalid-inputs.json/vectors/alphabet-inner-whitespace": {
+      "rule": "FMT-05",
+      "error": "ALPHABET_WHITESPACE"
+    },
+    "totp-invalid-inputs.json/vectors/alphabet-leading-byte-order-mark": {
+      "rule": "FMT-05",
+      "error": "ALPHABET_WHITESPACE"
+    },
+    "totp-invalid-inputs.json/vectors/alphabet-trailing-next-line": {
+      "rule": "FMT-05",
+      "error": "ALPHABET_WHITESPACE"
+    },
+    "totp-invalid-inputs.json/vectors/alphabet-outside-bmp": {
+      "rule": "FMT-05",
+      "error": "ALPHABET_BMP"
+    },
+    "totp-invalid-inputs.json/vectors/alphabet-outside-bmp-only": {
+      "rule": "FMT-05",
+      "error": "ALPHABET_BMP"
+    },
+    "totp-invalid-inputs.json/vectors/alphabet-outside-bmp-shared-surrogate": {
+      "rule": "FMT-05",
+      "error": "ALPHABET_BMP"
+    },
+    "totp-http-auth-vectors.json/vectors/raw-token": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/vectors/tls-channel-bound": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/vectors/login-with-colon": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/vectors/login-utf8": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/vectors/short-token": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/parseVectors/scheme-lowercase": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/parseVectors/scheme-mixed-case": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/parseVectors/parameter-names-case-insensitive": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/parseVectors/parameter-order-insensitive": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/parseVectors/unknown-parameter-ignored": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/parseVectors/earlier-draft-tlscb-false-ignored": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/parseVectors/earlier-draft-tlscb-true-ignored": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/parseVectors/earlier-draft-tlscb-any-value-ignored": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/parseVectors/token-form-value": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/parseVectors/token-form-value-one-padding-character-absent": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/parseVectors/token-form-value-two-padding-characters-absent": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/parseVectors/whitespace-around-separators": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/parseVectors/login-surrounding-whitespace": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/parseVectors/surrounding-ows": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/parseVectors/quoted-pair-in-quoted-string": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/parseVectors/login-inner-space": {
+      "rule": "HTTP-05"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/missing-login": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/missing-totp": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/empty-login": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-whitespace-only": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-leading-byte-order-mark": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-trailing-byte-order-mark": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-inner-byte-order-mark": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-byte-order-mark-only": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-leading-next-line": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-trailing-next-line": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-inner-next-line": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/duplicate-login": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/duplicate-totp": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/duplicate-tlscb": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-not-base64": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/totp-not-base64": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-base64-padding-incomplete": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-base64-unused-bits-one-padding-character": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-base64-unused-bits-two-padding-characters": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-base64-unused-bits-unpadded": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/totp-base64-unused-bits": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-base64-leading-whitespace": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/totp-base64-trailing-whitespace": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-invalid-utf8": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-truncated-utf8": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/login-surrogate-utf8": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/totp-invalid-utf8": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/totp-truncated-utf8": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/unterminated-quote": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/abandoned-type-digit-form": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/abandoned-colon-type-form": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/abandoned-two-segment-form": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/bare-token68-blob": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/wrong-scheme": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/empty": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/scheme-only": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/trailing-comma": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/empty-list-element": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/non-tchar-parameter-name": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/non-tchar-unquoted-value": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/unquoted-padded-base64": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/leading-non-ows-whitespace": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidHeaders/leading-newline": {
+      "rule": "HTTP-05",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidInputs/empty-login": {
+      "rule": "HTTP-05",
+      "error": "HTTP_INPUT_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidInputs/whitespace-only-login": {
+      "rule": "HTTP-05",
+      "error": "HTTP_INPUT_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidInputs/login-leading-byte-order-mark": {
+      "rule": "HTTP-05",
+      "error": "HTTP_INPUT_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidInputs/login-inner-next-line": {
+      "rule": "HTTP-05",
+      "error": "HTTP_INPUT_INVALID"
+    },
+    "totp-http-auth-vectors.json/invalidInputs/empty-totp": {
+      "rule": "HTTP-05",
+      "error": "HTTP_INPUT_INVALID"
+    },
+    "totp-http-header-vectors.json/vectors/raw-token": {
+      "rule": "HTTP-06"
+    },
+    "totp-http-header-vectors.json/vectors/tls-channel-bound": {
+      "rule": "HTTP-06"
+    },
+    "totp-http-header-vectors.json/vectors/short-token": {
+      "rule": "HTTP-06"
+    },
+    "totp-http-header-vectors.json/vectors/vchar-punctuation": {
+      "rule": "HTTP-06"
+    },
+    "totp-http-header-vectors.json/parseVectors/surrounding-ows": {
+      "rule": "HTTP-06"
+    },
+    "totp-http-header-vectors.json/parseVectors/leading-spaces": {
+      "rule": "HTTP-06"
+    },
+    "totp-http-header-vectors.json/parseVectors/trailing-tab": {
+      "rule": "HTTP-06"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/empty": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/ows-only": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/type-only": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/missing-value": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/unknown-type-2": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/unknown-type-letter": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/tab-separator": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/double-space-separator": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/no-separator": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/inner-space": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/non-ascii-value": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/control-char-in-value": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/leading-lf": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/trailing-lf": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/leading-unicode-space": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/leading-bom": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/leading-next-line": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/trailing-nbsp": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/inner-tab": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/nul-in-value": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/multi-digit-type": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/negative-type": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidHeaders/duplicate-comma-joined": {
+      "rule": "HTTP-06",
+      "error": "HTTP_HEADER_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidInputs/empty-value": {
+      "rule": "HTTP-06",
+      "error": "HTTP_INPUT_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidInputs/space-in-value": {
+      "rule": "HTTP-06",
+      "error": "HTTP_INPUT_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidInputs/non-ascii-value": {
+      "rule": "HTTP-06",
+      "error": "HTTP_INPUT_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidInputs/control-char-value": {
+      "rule": "HTTP-06",
+      "error": "HTTP_INPUT_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidInputs/del-char-value": {
+      "rule": "HTTP-06",
+      "error": "HTTP_INPUT_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidInputs/tab-in-value": {
+      "rule": "HTTP-06",
+      "error": "HTTP_INPUT_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidInputs/leading-space-value": {
+      "rule": "HTTP-06",
+      "error": "HTTP_INPUT_INVALID"
+    },
+    "totp-http-header-vectors.json/invalidInputs/trailing-space-value": {
+      "rule": "HTTP-06",
+      "error": "HTTP_INPUT_INVALID"
+    },
+    "totp-http-verification-vectors.json/vectors/accept-current": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/accept-previous": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/accept-next": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/reject-two-slots-old": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/reject-two-slots-ahead": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/accept-non-default-configuration": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/reject-non-default-configuration-two-slots-old": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/accept-second-login": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/reject-token-of-another-login": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/reject-unknown-login": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/reject-other-hash-algorithm": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/reject-token-prefix": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/reject-token-extended": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/reject-token-case-altered": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/reject-token-with-whitespace": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/reject-raw-token-of-bound-login": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/reject-bound-login-with-earlier-draft-tlscb-false": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/accept-earlier-draft-tlscb-true-ignored": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/accept-bound-current": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/accept-bound-previous": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/reject-bound-wrong-session": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/reject-bound-login-raw-token-on-tls-session": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/accept-raw-login-on-tls-session": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/reject-raw-login-bound-token-on-tls-session": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/accept-lenient-casing": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/accept-unknown-parameter": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/reject-no-authorization": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/malformed-missing-totp": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/malformed-empty-totp": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/malformed-totp-truncated-utf8": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/malformed-login-truncated-utf8": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/malformed-login-base64-unused-bits": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/malformed-duplicate-totp-valid-first": {
+      "rule": "HTTP-08"
+    },
+    "totp-http-verification-vectors.json/vectors/malformed-duplicate-totp-valid-last": {
+      "rule": "HTTP-08"
+    },
+    "totp-config-vectors.json/vectors/config-defaults": {
+      "rule": "CFG-B"
+    },
+    "totp-config-vectors.json/vectors/config-legacy-double": {
+      "rule": "CFG-B"
+    },
+    "totp-config-vectors.json/vectors/config-legacy-length": {
+      "rule": "CFG-B"
+    },
+    "totp-config-vectors.json/vectors/config-full": {
+      "rule": "CFG-B"
+    },
+    "totp-config-vectors.json/vectors/config-reject-zero": {
+      "rule": "CFG-B",
+      "error": "CONFIG_INVALID"
+    },
+    "totp-config-vectors.json/vectors/config-reject-fraction": {
+      "rule": "CFG-B",
+      "error": "CONFIG_INVALID"
+    },
+    "totp-config-vectors.json/vectors/config-reject-negative": {
+      "rule": "CFG-B",
+      "error": "CONFIG_INVALID"
+    },
+    "totp-config-vectors.json/vectors/config-reject-short": {
+      "rule": "CFG-B",
+      "error": "CONFIG_INVALID"
+    },
+    "totp-config-vectors.json/vectors/config-reject-collision": {
+      "rule": "CFG-B",
+      "error": "CONFIG_INVALID"
+    },
+    "totp-config-vectors.json/vectors/config-reject-algorithm": {
+      "rule": "CFG-B",
+      "error": "CONFIG_INVALID"
+    },
+    "totp-url-template-vectors.json/vectors/url-aliases": {
+      "rule": "URL-01"
+    },
+    "totp-url-template-vectors.json/vectors/url-repeat": {
+      "rule": "URL-01"
+    },
+    "totp-url-template-vectors.json/vectors/url-optional": {
+      "rule": "URL-01"
+    },
+    "totp-ocpp-v1-vectors.json/vectors/c25-station": {
+      "rule": "C25-01"
+    },
+    "totp-ocpp-v1-vectors.json/vectors/c25-roaming": {
+      "rule": "C25-01"
+    }
+  }
+}

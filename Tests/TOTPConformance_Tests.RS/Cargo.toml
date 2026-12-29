@@ -22,7 +22,7 @@ harness = false
 
 [dev-dependencies]
 libtest-mimic = "0.8"
-open-charging-cloud-totp = { path = "../../libs/TOTP.RS", features = ["rustls"] }
+open-charging-cloud-totp = { path = "../../libs/TOTP.RS", features = ["rustls", "serde"] }
 rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
 rustls = { version = "0.23", default-features = false, features = ["std", "ring", "tls12"] }
 serde = { version = "1", features = ["derive"] }

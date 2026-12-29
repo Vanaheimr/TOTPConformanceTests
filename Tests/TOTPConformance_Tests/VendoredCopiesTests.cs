@@ -55,7 +55,10 @@ namespace cloud.charging.open.TOTP.Conformance.tests
             "totp-test-vectors.json",
             "totp-invalid-inputs.json",
             "totp-http-auth-vectors.json",
-            "totp-http-header-vectors.json"
+            "totp-http-header-vectors.json",
+            "totp-config-vectors.json",
+            "totp-url-template-vectors.json",
+            "totp-ocpp-v1-vectors.json"
         ];
 
         private static readonly (String Name, String RelativePath)[] vendors = [
@@ -63,7 +66,8 @@ namespace cloud.charging.open.TOTP.Conformance.tests
             ("hermod",   Path.Combine("libs", "Hermod",   "HermodTests", "TOTP", "TestVectors")),
             ("totp.ts",  Path.Combine("libs", "TOTP.TS",  "test",        "vectors")),
             ("totp.rs",  Path.Combine("libs", "TOTP.RS",  "tests",       "vectors")),
-            ("totp.py",  Path.Combine("libs", "TOTP.PY",  "tests",       "vectors"))
+            ("totp.py",  Path.Combine("libs", "TOTP.PY",  "tests",       "vectors")),
+            ("totp.go",  Path.Combine("libs", "TOTP.GO",  "tests",       "vectors"))
         ];
 
 

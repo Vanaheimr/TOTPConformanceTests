@@ -1,9 +1,9 @@
 # TOTPConformanceTests
 
-Conformance suite for the Open Charging Technology TOTP token format, holding four
+Conformance suite for the Open Charging Technology TOTP token format, holding five
 implementations to one set of canonical vectors: TOTP.NET + Hermod's `TOTPGenerator`
 (C#, `libs/TOTP.NET` & `libs/Hermod`), TOTP.ts (TypeScript, `libs/TOTP.TS`), TOTP.rs (Rust,
-`libs/TOTP.RS`) and TOTP.py (Python, `libs/TOTP.PY`).
+`libs/TOTP.RS`), TOTP.py (Python, `libs/TOTP.PY`) and TOTP.go (Go, `libs/TOTP.GO`).
 
 ## Orientation
 
@@ -32,7 +32,8 @@ implementations to one set of canonical vectors: TOTP.NET + Hermod's `TOTPGenera
   VENDORED COPIES (every file but the server verification vectors, which
   only this suite runs) inside the implementation submodules
   (`libs/TOTP.NET/TOTPTests/TestVectors/`, `libs/Hermod/HermodTests/TOTP/TestVectors/`,
-  `libs/TOTP.TS/test/vectors/`, `libs/TOTP.RS/tests/vectors/`, `libs/TOTP.PY/tests/vectors/`)
+  `libs/TOTP.TS/test/vectors/`, `libs/TOTP.RS/tests/vectors/`, `libs/TOTP.PY/tests/vectors/`,
+  `libs/TOTP.GO/tests/vectors/`)
   — the implementations' own suites run against those, and
   `VendoredCopiesTests` fails when a copy drifts. After regenerating, commit
   in order: Whitepapers first, then the implementation repos, then bump the
@@ -54,11 +55,12 @@ implementations to one set of canonical vectors: TOTP.NET + Hermod's `TOTPGenera
 ```
 git submodule update --init --recursive
 dotnet test TOTPConformanceTests.slnx
-npm --prefix Tests/TOTPConformance_Tests.TS install
+npm --prefix Tests/TOTPConformance_Tests.TS ci
 npm --prefix libs/TOTP.TS ci
 npm --prefix Tests/TOTPConformance_Tests.TS test
 cargo test --manifest-path Tests/TOTPConformance_Tests.RS/Cargo.toml
 python -m unittest discover -s Tests/TOTPConformance_Tests.PY -v
+(cd Tests/TOTPConformance_Tests.GO && go test -race -v ./...)
 python libs/specification/TimeBasedOneTimePasswords/tools/generate-test-vectors.py --check
 ```
 
@@ -71,13 +73,14 @@ in a separate step.
 
 Regenerating (after a generator change) additionally refreshes the vendored
 copies: append
-`--mirror libs/TOTP.NET/TOTPTests/TestVectors --mirror libs/Hermod/HermodTests/TOTP/TestVectors --mirror libs/TOTP.TS/test/vectors --mirror libs/TOTP.RS/tests/vectors --mirror libs/TOTP.PY/tests/vectors`.
+`--mirror libs/TOTP.NET/TOTPTests/TestVectors --mirror libs/Hermod/HermodTests/TOTP/TestVectors --mirror libs/TOTP.TS/test/vectors --mirror libs/TOTP.RS/tests/vectors --mirror libs/TOTP.PY/tests/vectors --mirror libs/TOTP.GO/tests/vectors`.
 
-Expected: C# 261 passed / 1 skipped (length-fractional, not representable in
+Expected: C# 284 passed / 1 skipped (length-fractional, not representable in
 the UInt32 API), TS 239 passed / 0 skipped, Rust 239 passed / 2 skipped
 (length-fractional and validity-negative, which a `u32` and a `Duration`
-cannot represent), Python 240 passed / 0 skipped. Skips are load-bearing, not noise. All four implement
-every capability. In C# the verification vectors run against a live Hermod
+cannot represent), Python 240 passed / 0 skipped, Go all passed / 1 skipped
+(length-fractional, not representable as `int`). Skips are load-bearing, not noise. All five implement
+every capability. In C# six cases call both verifiers with exporter material. The other 28 use a live Hermod
 WebSocketServer whose clock is moved with Styx's `Timestamp` time travel —
 that fixture is `NonParallelizable` and must stay so. In TS, Rust and Python the
 harness looks up the login and `verifyTOTP()` / `verify_totp_at()` decides,
@@ -87,10 +90,10 @@ tokens only.
 ## Ground rules
 
 - **Neither the implementations nor the specification are here.** `libs/`
-  holds submodules; changes to the TOTP code belong in the TOTP.NET/Hermod/TOTP.ts/TOTP.rs/TOTP.py
+  holds submodules; changes to the TOTP code belong in the TOTP.NET/Hermod/TOTP.ts/TOTP.rs/TOTP.py/TOTP.go
   repositories, changes to spec or vectors in
   OpenChargingTechnology/Whitepapers. This repository holds the harnesses,
-  the deviation analysis and the OCPP comparison. TOTP.NET, TOTP.TS, TOTP.RS and TOTP.PY have an
+  the deviation analysis and the OCPP comparison. TOTP.NET, TOTP.TS, TOTP.RS, TOTP.PY and TOTP.GO have an
   `AGENTS.md` of their own: read it before changing code there.
 - New vectors: add to the generator with a fresh id (ids are stable, never
   reuse), regenerate, and make sure ALL harnesses run them (or mark

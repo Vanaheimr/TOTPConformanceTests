@@ -1,0 +1,4 @@
+build==1.6.1
+cryptography==51.0.1
+jsonschema==4.26.0
+hatchling==1.33.0

@@ -214,6 +214,50 @@ namespace cloud.charging.open.TOTP.Conformance.tests
         #endregion
 
 
+        [Test]
+        public async Task ReconnectAcrossClockCorrectionAndKeyRotation()
+        {
+            const String login = "exchange-test-station";
+            const Int64 epoch = 1716423785000;
+            var oldConfig = new TOTPConfig("secure!Charging!", TimeSpan.FromSeconds(30));
+            var newConfig = new TOTPConfig("rotation.second.public", TimeSpan.FromSeconds(60), 16);
+            var logins = server!.ClientTOTPConfig;
+
+            static String Header(TOTPConfig config, Int64 at)
+                => TOTPAuthorization.Format(login,
+                    org.GraphDefined.Vanaheimr.TOTP.TOTPGenerator.GenerateTOTPs(
+                        config.SharedSecret, config.ValidityTime, config.Length,
+                        TOTPTimestamp: DateTimeOffset.FromUnixTimeMilliseconds(at)).Current);
+
+            async Task Connect(Int64 at, String header, Int32 expected)
+            {
+                MoveClockTo(at);
+                acceptedLogins.Clear();
+                var (status, _) = await UpgradeAsync(header);
+                Assert.That(status, Is.EqualTo(expected));
+                Assert.That(acceptedLogins.TryDequeue(out var identity), Is.EqualTo(expected == 101));
+                if (expected == 101)
+                    Assert.That(identity, Is.EqualTo(login));
+            }
+
+            try
+            {
+                logins[login] = oldConfig;
+                var first = Header(oldConfig, epoch);
+                await Connect(epoch, first, 101);
+                await Connect(epoch + 60000, first, 401);
+                await Connect(epoch + 60000, Header(oldConfig, epoch + 60000), 101);
+                await Connect(epoch, first, 101);
+                logins[login] = newConfig;
+                await Connect(epoch, first, 401);
+                await Connect(epoch, Header(newConfig, epoch), 101);
+            }
+            finally
+            {
+                logins.TryRemove(login, out _);
+            }
+        }
+
         #region FileIsLoadedAndApplicable
 
         [Test]

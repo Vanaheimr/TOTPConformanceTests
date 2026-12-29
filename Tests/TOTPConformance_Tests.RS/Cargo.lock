@@ -435,6 +435,7 @@ dependencies = [
  "ctutils",
  "hmac",
  "rustls",
+ "serde",
  "sha2",
  "sha3",
  "zeroize",

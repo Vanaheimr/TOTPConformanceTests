@@ -57,7 +57,7 @@ important candidates for the next OCPP revision.
 ### 2.1. `SharedSecret` minimum length: 8 vs. 16 characters — hard conflict
 
 `WebPaymentsCtrlr.SharedSecret`: "Must be at least 8 characters long."
-Both implementations reject secrets shorter than **16** characters
+All four implementations reject secrets shorter than **16** characters
 (`The length of the given shared secret must be at least 16 characters!`), as
 does our specification (§3). A CSMS setting a spec-legal 9-character secret
 via `SetVariables` produces a charging station that cannot generate a single
@@ -68,32 +68,12 @@ RFC 4226 (section 7.5, R6) **requires** for HOTP-family shared secrets.
 → Raise the minimum to 16 characters and RECOMMEND ≥ 22 random Base62
 characters (≈ 128 bits), i.e. align with our spec §8.
 
-### 2.2. URL template placeholders: Hermod's vocabulary differs from C25.FR.50–53
+### 2.2. URL template placeholders (resolved)
 
-OCPP normatively defines the placeholders `{chargingstationid}` /
-`{roamingevseid}`, `{evse}`, `{totp}`, `{version}` (lowercase). Hermod's
-`TOTPGenerator.ProcessURLTemplate` (`Hermod/TOTP/TOTP.cs`) replaces:
-
-* `{TOTP}` — **case-sensitively**, so OCPP's lowercase `{totp}` stays
-  unreplaced (every other placeholder there uses `OrdinalIgnoreCase`);
-* `{evseId}` — OCPP says `{evse}`: no match;
-* `{evRoamingEVSEId}` — OCPP says `{roamingevseid}`: no match;
-* `{chargingstationid}` — not supported at all;
-* plus a superset OCPP does not know: `{connectorId}`, `{maxPower}`,
-  `{maxEnergy}`, `{maxTime}`, `{maxSoC}`, `{maxCost}`, `{tariffId}`,
-  `{chargingProfile}`, `{endTime}`, `{uiLanguage}`, `{currency}`,
-  `{signature}`.
-
-An OCPP-conforming `WebPaymentsCtrlr.URLTemplate` such as
-`https://qr.example.com/{totp}/{version}/{chargingstationid}/` therefore
-passes through Hermod's URL generator with `{totp}` and `{chargingstationid}`
-literally intact. Two-sided action item:
-
-* **Hermod**: replace `{totp}` case-insensitively and add
-  `{chargingstationid}`, `{evse}`, `{roamingevseid}` as aliases.
-* **OCPP**: state explicitly that placeholder matching is case-insensitive
-  (or normatively lowercase-only), and consider adopting the useful superset
-  (see 3.2).
+Hermod delegates expansion to TOTP.NET. All four implementations now handle
+the C25 placeholders {totp}, {version}, {chargingstationid}, {evse} and
+{roamingevseid} case-insensitively alongside the historical aliases.
+The shared URL fixtures cover both spellings. Callers supply URL-encoded values.
 
 ## 3. Where the OCPP text should be modernized
 

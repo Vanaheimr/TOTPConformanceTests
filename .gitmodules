@@ -32,3 +32,7 @@
 	path = libs/TOTP.NET
 	url = https://github.com/Vanaheimr/TOTP.NET.git
 	branch = master
+[submodule "libs/TOTP.GO"]
+	path = libs/TOTP.GO
+	url = https://github.com/Vanaheimr/TOTP.GO.git
+	branch = master
